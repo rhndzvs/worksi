@@ -1,0 +1,63 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-dm-sans: "DM Sans";
+
+  --color-primary: 79 70 229;
+  --color-primary-hover: 67 56 202;
+  --color-primary-light: 238 242 255;
+  --color-primary-foreground: 255 255 255;
+
+  --color-background: 255 255 255;
+  --color-surface: 255 255 255;
+  --color-subtle-background: 248 250 252;
+  --color-muted-background: 241 245 249;
+  --color-border: 226 232 240;
+  --color-strong-border: 203 213 225;
+  --color-primary-text: 15 23 42;
+  --color-secondary-text: 71 85 105;
+  --color-muted-text: 148 163 184;
+
+  --color-success: 22 163 74;
+  --color-success-background: 240 253 244;
+  --color-warning: 217 119 6;
+  --color-warning-background: 255 251 235;
+  --color-error: 220 38 38;
+  --color-error-background: 254 242 242;
+  --color-information: 37 99 235;
+  --color-information-background: 239 246 255;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-size: 14px;
+  }
+
+  a:focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+}

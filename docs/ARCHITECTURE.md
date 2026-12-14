@@ -1,0 +1,474 @@
+# Worksi Architecture
+
+**Product:** Worksi  
+**Status:** Initial architecture specification  
+**Version:** 1.0
+
+## 1. Architecture Overview
+
+Worksi will use a modular monolith architecture.
+
+The frontend and backend will be separate applications within a single repository. They will communicate through a versioned REST API.
+
+This approach provides clear separation of responsibilities without introducing the operational complexity of microservices.
+
+## 2. Technology Stack
+
+### Frontend
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Lucide React
+- React Hook Form
+- Zod
+- TanStack Query
+
+### Backend
+
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy
+- Alembic
+
+### Database
+
+- PostgreSQL
+
+### Development and Infrastructure
+
+- Git and GitHub
+- Docker and Docker Compose
+- GitHub Actions
+- Pytest
+- Vitest
+- ESLint
+- Prettier
+
+Use compatible, stable dependency versions and commit the relevant lockfiles.
+
+## 3. High-Level Architecture
+
+```text
+                    USER
+                     |
+                     v
+             Next.js Web App
+             (TypeScript)
+                     |
+                     | HTTPS / REST API
+                     v
+               FastAPI Backend
+                  (Python)
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+       Routers    Services    Schemas
+          |          |
+          +----------+
+                     |
+                     v
+                 SQLAlchemy
+                     |
+                     v
+                 PostgreSQL
+```
+
+The frontend is responsible for the user interface and client-side interaction.
+
+The backend is responsible for business rules, validation, authentication, authorization, and data access.
+
+PostgreSQL stores persistent application data.
+
+## 4. Repository Structure
+
+Worksi will use a monorepo.
+
+```text
+worksi/
+├── apps/
+│   ├── web/
+│   │   ├── public/
+│   │   ├── src/
+│   │   │   ├── app/
+│   │   │   ├── components/
+│   │   │   │   ├── ui/
+│   │   │   │   └── shared/
+│   │   │   ├── features/
+│   │   │   │   ├── applications/
+│   │   │   │   ├── dashboard/
+│   │   │   │   ├── interviews/
+│   │   │   │   ├── tasks/
+│   │   │   │   └── settings/
+│   │   │   ├── hooks/
+│   │   │   ├── lib/
+│   │   │   ├── types/
+│   │   │   └── styles/
+│   │   └── package.json
+│   │
+│   └── api/
+│       ├── app/
+│       │   ├── api/
+│       │   │   └── v1/
+│       │   │       └── endpoints/
+│       │   ├── core/
+│       │   ├── models/
+│       │   ├── schemas/
+│       │   ├── services/
+│       │   ├── repositories/
+│       │   ├── db/
+│       │   └── main.py
+│       ├── migrations/
+│       ├── tests/
+│       └── pyproject.toml
+│
+├── docs/
+│   ├── PRD.md
+│   ├── ARCHITECTURE.md
+│   ├── DESIGN.md
+│   └── ROADMAP.md
+│
+├── infrastructure/
+│   └── docker/
+│
+├── .github/
+│   ├── workflows/
+│   ├── ISSUE_TEMPLATE/
+│   └── PULL_REQUEST_TEMPLATE.md
+│
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+├── AGENTS.md
+├── LICENSE
+├── README.md
+└── CONTRIBUTING.md
+```
+
+The structure may evolve as the application grows. Avoid creating empty folders or modules without a real implementation need.
+
+## 5. Frontend Architecture
+
+### 5.1 App Router
+
+Use Next.js App Router for:
+
+- Application routing.
+- Layouts.
+- Loading states.
+- Error handling.
+- Server and client component boundaries.
+
+Prefer Server Components by default. Use Client Components only when interactive behavior or browser-side state requires them.
+
+### 5.2 Feature-Based Organization
+
+Organize application functionality by feature.
+
+For example:
+
+```text
+features/
+└── applications/
+    ├── components/
+    │   ├── application-card.tsx
+    │   ├── application-form.tsx
+    │   ├── application-table.tsx
+    │   └── application-kanban.tsx
+    ├── hooks/
+    ├── services/
+    ├── schemas/
+    └── types/
+```
+
+Feature-specific components and logic should remain inside their feature.
+
+### 5.3 Reusable Components
+
+Shared components must be centralized rather than duplicated across pages.
+
+Use the following responsibilities:
+
+- `components/ui/`: Base UI primitives and reusable design-system components.
+- `components/shared/`: Reusable application-wide components, such as page headers, empty states, confirmation dialogs, and loading indicators.
+- `features/*/components/`: Components that belong to a specific feature.
+
+Examples of reusable components:
+
+- Button
+- Input
+- Select
+- Dialog
+- Dropdown
+- Badge
+- Card
+- Data table
+- Page header
+- Empty state
+- Loading state
+- Confirmation dialog
+
+Do not create abstractions for components that are only used once unless there is a clear reason.
+
+When multiple features need the same behavior or interface, extract a reusable component or hook.
+
+### 5.4 Frontend Data Management
+
+- Use TanStack Query for server-state fetching, caching, and mutations.
+- Use React Hook Form for form management.
+- Use Zod for frontend validation.
+- Keep local UI state close to the components that use it.
+- Avoid unnecessary global state.
+
+Frontend validation improves usability but never replaces backend validation.
+
+## 6. Backend Architecture
+
+Use a modular FastAPI application.
+
+### Responsibilities
+
+- `api/`: API routing and endpoint definitions.
+- `core/`: Application configuration, security, and shared infrastructure.
+- `models/`: SQLAlchemy database models.
+- `schemas/`: Pydantic request and response schemas.
+- `services/`: Business logic.
+- `repositories/`: Database access abstractions when they provide meaningful value.
+- `db/`: Database configuration and session management.
+
+### Request Flow
+
+```text
+HTTP Request
+    |
+    v
+API Router
+    |
+    v
+Authentication / Authorization
+    |
+    v
+Pydantic Validation
+    |
+    v
+Service Layer
+    |
+    v
+Database Access
+    |
+    v
+HTTP Response
+```
+
+Keep endpoints thin. Business rules should live in the service layer rather than being duplicated across route handlers.
+
+Do not introduce repository abstractions mechanically for every model. Use them when they improve separation, testing, or query reuse.
+
+## 7. API Design
+
+Use a versioned REST API.
+
+Base path:
+
+```text
+/api/v1
+```
+
+Example endpoints:
+
+### Authentication
+
+```text
+POST /api/v1/auth/register
+POST /api/v1/auth/login
+POST /api/v1/auth/logout
+GET  /api/v1/auth/me
+```
+
+### Applications
+
+```text
+GET    /api/v1/applications
+POST   /api/v1/applications
+GET    /api/v1/applications/{id}
+PATCH  /api/v1/applications/{id}
+DELETE /api/v1/applications/{id}
+POST   /api/v1/applications/{id}/status
+GET    /api/v1/applications/{id}/history
+```
+
+### Interviews
+
+```text
+GET  /api/v1/interviews
+POST /api/v1/interviews
+```
+
+### Tasks
+
+```text
+GET  /api/v1/tasks
+POST /api/v1/tasks
+```
+
+### Dashboard
+
+```text
+GET /api/v1/dashboard
+```
+
+Use consistent response formats, HTTP status codes, pagination, and error handling.
+
+## 8. Database Design
+
+Use PostgreSQL as the primary relational database.
+
+Initial entities:
+
+- `users`
+- `companies`
+- `applications`
+- `status_history`
+- `interviews`
+- `tasks`
+- `activities`
+- `contacts`
+- `documents`
+- `application_contacts`
+- `application_documents`
+
+### Important Design Rules
+
+- Use UUIDs for primary identifiers.
+- Store timestamps in UTC.
+- Store salary values using decimal types and a separate currency field.
+- Associate user-owned records with their owner.
+- Record application status changes in an append-only history.
+- Use database migrations for schema changes.
+- Define foreign keys and indexes based on actual query patterns.
+- Avoid deleting reusable contacts or documents when deleting an application.
+
+Companies can initially be user-owned records. Shared global company records can be considered later if there is a clear product need.
+
+## 9. Authentication and Security
+
+Security requirements:
+
+- Hash passwords using Argon2id.
+- Use secure authentication practices.
+- Prefer secure HttpOnly cookies for browser authentication.
+- Configure SameSite and Secure cookie attributes appropriately.
+- Protect cookie-authenticated state-changing requests against CSRF.
+- Validate and authorize every user-owned resource on the backend.
+- Never trust a user ID supplied by the client as proof of ownership.
+- Keep secrets in environment variables.
+- Never commit production credentials.
+- Avoid storing authentication tokens in localStorage.
+- Keep private documents behind authenticated access controls.
+- Do not expose sensitive user information in application logs.
+
+Security decisions must be reviewed before production deployment.
+
+## 10. File Storage
+
+Document uploads will be introduced after the initial MVP.
+
+Use private object storage, preferably S3-compatible storage, when document management is implemented.
+
+Do not store uploaded files as publicly accessible resources.
+
+Validate file types, file sizes, access permissions, and download authorization.
+
+## 11. Testing Strategy
+
+### Frontend
+
+Use Vitest and appropriate React testing utilities.
+
+Test:
+
+- Shared UI components.
+- Form validation.
+- Important user interactions.
+- Feature-level behavior.
+
+### Backend
+
+Use Pytest.
+
+Test:
+
+- API endpoints.
+- Authentication and authorization.
+- Business logic.
+- Database operations.
+- User data isolation.
+
+### Integration
+
+Verify that the frontend can communicate with the backend and that the backend can access PostgreSQL.
+
+Critical user workflows should have integration or end-to-end coverage as the project matures.
+
+## 12. Development Environment
+
+Use Docker Compose for local PostgreSQL development.
+
+Provide:
+
+- `.env.example`
+- Docker Compose configuration.
+- Database migration instructions.
+- Frontend setup instructions.
+- Backend setup instructions.
+- Clear local development commands.
+
+Never commit `.env` files containing actual secrets.
+
+## 13. CI/CD
+
+Use GitHub Actions to run automated checks on pull requests and pushes.
+
+Initial checks:
+
+- Frontend linting.
+- Frontend tests.
+- Frontend production build.
+- Backend tests.
+- Backend code-quality checks.
+
+Do not merge changes that fail required checks.
+
+## 14. Future Architecture Considerations
+
+The architecture should allow future expansion without introducing unnecessary infrastructure today.
+
+Potential future additions:
+
+- Flutter mobile application consuming the same REST API.
+- Optional AI service for career-related assistance.
+- Background jobs for reminders and scheduled tasks.
+- Redis for caching or background-job infrastructure when justified.
+- S3-compatible document storage.
+- Email and calendar integrations.
+
+Do not introduce Redis, microservices, vector databases, or payment infrastructure until an actual requirement justifies them.
+
+## 15. Architectural Principles
+
+1. Prefer simplicity over premature abstraction.
+2. Use a modular monolith.
+3. Keep frontend and backend responsibilities separate.
+4. Organize frontend code by feature.
+5. Reuse shared components instead of duplicating UI.
+6. Keep business logic out of route handlers and presentation components.
+7. Validate data on the backend.
+8. Protect user data at every layer.
+9. Write tests for critical functionality.
+10. Update documentation when architectural decisions change.
+
+Architecture should evolve with the actual needs of Worksi, not hypothetical future complexity.
