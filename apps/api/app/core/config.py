@@ -1,3 +1,4 @@
+
 from functools import lru_cache
 from pathlib import Path
 
@@ -5,12 +6,21 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
-PROJECT_ROOT = Path(__file__).resolve().parents[4]
+# Find the repository-level .env file when running locally.
+# Inside Docker, environment variables are provided by Docker Compose.
+ENV_FILE = next(
+    (
+        parent / ".env"
+        for parent in Path(__file__).resolve().parents
+        if (parent / ".env").is_file()
+    ),
+    None,
+)
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=PROJECT_ROOT / ".env",
+        env_file=ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
     )
