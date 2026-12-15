@@ -1,4 +1,5 @@
 import type { UseFormRegisterReturn } from "react-hook-form";
+import { Input } from "@/components/ui/input";
 
 interface AuthFieldProps {
   autoComplete: string;
@@ -20,20 +21,19 @@ export function AuthField({
   const errorId = `${id}-error`;
   return (
     <div>
-      <label className="mb-1.5 block text-sm font-medium" htmlFor={id}>
+      <label className="mb-1.5 block text-sm font-medium text-foreground" htmlFor={id}>
         {label}
       </label>
-      <input
+      <Input
         {...register}
         aria-describedby={error ? errorId : undefined}
         aria-invalid={Boolean(error)}
         autoComplete={autoComplete}
-        className="min-h-11 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
         id={id}
         type={type}
       />
       {error && (
-        <p className="mt-1 text-xs text-error" id={errorId}>
+        <p className="mt-1.5 text-xs text-error" id={errorId}>
           {error}
         </p>
       )}

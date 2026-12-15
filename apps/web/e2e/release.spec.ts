@@ -137,6 +137,7 @@ test("release smoke: auth, applications, career records, documents, exports, and
     page.getByRole("heading", { name: "Data export" }),
   ).toBeVisible();
   const exportCheckboxes = page.getByRole("checkbox");
+  await expect(exportCheckboxes.first()).toBeVisible();
   const checkboxCount = await exportCheckboxes.count();
   for (let index = checkboxCount - 1; index >= 0; index -= 1) {
     await exportCheckboxes.nth(index).uncheck();
@@ -185,7 +186,7 @@ test("release smoke: auth, applications, career records, documents, exports, and
   await secondContext.close();
 
   await page.goto(applicationUrl);
-  await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).first().click();
   await page.getByRole("button", { name: "Delete application" }).click();
   await expect(page).toHaveURL(/\/app\/applications$/);
 

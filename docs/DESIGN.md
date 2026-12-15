@@ -1,5 +1,3 @@
-
-
 # Worksi Design System
 
 **Tagline:** Your career, organized.
@@ -21,7 +19,7 @@ The interface should prioritize clarity and usability over decoration. Users sho
 
 ## 2. Visual Direction
 
-- Clean white interface.
+- Clean white interface with light gray secondary surfaces.
 - Light mode as the default.
 - Subtle borders instead of heavy shadows.
 - Rounded corners, used consistently.
@@ -36,11 +34,10 @@ The overall appearance should feel modern, approachable, and professional withou
 
 ### Primary Typeface: DM Sans
 
-Use **DM Sans** as the only font family throughout Worksi.
-
-DM Sans provides a clean, approachable, and modern appearance while remaining highly readable for a productivity-focused application.
+Use **DM Sans** as the only font family throughout Worksi. It is loaded in `src/app/globals.css` with `ui-sans-serif` and system sans-serif fallbacks.
 
 **Font weights:**
+
 - 400: Regular, for body text.
 - 500: Medium, for buttons, labels, and emphasized text.
 - 600: Semibold, for headings and important information.
@@ -50,60 +47,60 @@ Avoid introducing additional font families unless there is a clear product requi
 
 ### Typography Scale
 
-| Element | Size | Weight |
-|---|---:|---:|
-| Page title | 24px | 600 |
-| Section heading | 18px | 600 |
-| Card heading | 16px | 600 |
-| Body text | 14px | 400 |
-| Secondary text | 13px | 400 |
-| Metadata | 12px | 400 |
-| Button text | 14px | 500 |
-| Input text | 14px | 400 |
+| Element | Size | Weight | Typical utility |
+|---|---:|---:|---|
+| Page title | 24px | 600 | `text-2xl font-semibold` |
+| Section heading | 18px | 600 | `text-lg font-semibold` |
+| Card heading | 16px | 600 | `text-base font-semibold` |
+| Body text | 14px | 400 | `text-sm` |
+| Supporting text | 14px | 400 | `text-sm text-secondary` |
+| Metadata | 12px | 400 | `text-xs text-secondary` |
+| Button text (default) | 14px | 500 | `text-sm font-medium` |
+| Input text | 14px | 400 | `text-sm` |
 
-Use consistent line heights and avoid unnecessarily large headings.
+The document base is 14px with a comfortable line height. Page titles stay compact at 24px; avoid oversized headings.
 
 ## 4. Color Palette
 
-Worksi uses a neutral white foundation with indigo as its primary accent color.
+Worksi uses a neutral white foundation with indigo as its primary accent color. Tokens are defined as RGB channel values in `src/app/globals.css` and consumed through Tailwind utilities in `tailwind.config.ts`.
 
 ### Primary Colors
 
-| Token | Hex | Usage |
-|---|---|---|
-| Primary | `#4F46E5` | Primary buttons, links, active states |
-| Primary Hover | `#4338CA` | Hover states |
-| Primary Light | `#EEF2FF` | Subtle highlighted backgrounds |
-| Primary Foreground | `#FFFFFF` | Text on primary backgrounds |
+| Token | CSS variable | Tailwind examples | Hex | Usage |
+|---|---|---|---|---|
+| Primary | `--color-primary` | `primary` | `#4F46E5` | Primary buttons, links, active navigation |
+| Primary Hover | `--color-primary-hover` | `primary-hover` | `#4338CA` | Hover states |
+| Primary Light | `--color-primary-light` | `primary-light` | `#EEF2FF` | Subtle highlighted backgrounds, active nav item |
+| Primary Foreground | `--color-primary-foreground` | `primary-foreground` | `#FFFFFF` | Text on primary backgrounds |
 
 ### Neutral Colors
 
-| Token | Hex | Usage |
-|---|---|---|
-| Background | `#FFFFFF` | Main application background |
-| Surface | `#FFFFFF` | Cards, dialogs, panels |
-| Subtle Background | `#F8FAFC` | Secondary surfaces |
-| Muted Background | `#F1F5F9` | Hover states and subtle emphasis |
-| Border | `#E2E8F0` | Default borders |
-| Strong Border | `#CBD5E1` | More prominent borders |
-| Primary Text | `#0F172A` | Headings and main content |
-| Secondary Text | `#475569` | Supporting information |
-| Muted Text | `#94A3B8` | Metadata and placeholders |
+| Token | CSS variable | Tailwind names | Hex | Usage |
+|---|---|---|---|---|
+| Background | `--color-background` | `background` | `#FFFFFF` | Main application background |
+| Surface | `--color-surface` | `surface` | `#FFFFFF` | Cards, dialogs, panels |
+| Subtle Background | `--color-subtle-background` | `subtle` | `#F8FAFC` | Secondary surfaces and app backdrop |
+| Muted Background | `--color-muted-background` | `muted` | `#F1F5F9` | Hover states and subtle emphasis |
+| Border | `--color-border` | `border` | `#E2E8F0` | Default borders and dividers |
+| Strong Border | `--color-strong-border` | `strong-border` | `#CBD5E1` | Stronger borders, dashed empty states |
+| Primary Text | `--color-primary-text` | `foreground` | `#0F172A` | Headings and main content |
+| Secondary Text | `--color-secondary-text` | `secondary` | `#475569` | Supporting information |
+| Muted Text | `--color-muted-text` | `muted-foreground` | `#94A3B8` | Metadata and placeholders |
 
 ### Semantic Colors
 
-| Meaning | Color | Soft Background |
-|---|---|---|
-| Success | `#16A34A` | `#F0FDF4` |
-| Warning | `#D97706` | `#FFFBEB` |
-| Error | `#DC2626` | `#FEF2F2` |
-| Information | `#2563EB` | `#EFF6FF` |
+| Meaning | Color | Soft Background | Tailwind names |
+|---|---|---|---|
+| Success | `#16A34A` | `#F0FDF4` | `success`, `success-background` |
+| Warning | `#D97706` | `#FFFBEB` | `warning`, `warning-background` |
+| Error | `#DC2626` | `#FEF2F2` | `error`, `error-background` |
+| Information | `#2563EB` | `#EFF6FF` | `info`, `info-background` |
 
 Use semantic colors sparingly and consistently. Do not rely on color alone to communicate status.
 
 ### Application Status Colors
 
-Application stages should have subtle, distinguishable colors.
+Application stages should have subtle, distinguishable colors. Use light backgrounds with readable foreground text for status badges.
 
 - Saved: Neutral
 - Applied: Blue
@@ -117,115 +114,164 @@ Application stages should have subtle, distinguishable colors.
 - Expired: Gray
 - Archived: Slate
 
-Use light backgrounds with readable foreground text for status badges.
+## 5. Spacing, Radii, and Elevation
 
-## 5. Spacing and Layout
+Use a consistent 4px-based spacing scale. The core values are mapped in Tailwind through CSS variables.
 
-Use a consistent 4px-based spacing scale.
+| Token | Value | Tailwind |
+|---|---:|---|
+| 1 | 4px | `1` |
+| 2 | 8px | `2` |
+| 3 | 12px | `3` |
+| 4 | 16px | `4` |
+| 5 | 20px | `5` |
+| 6 | 24px | `6` |
+| 8 | 32px | `8` |
+| 10 | 40px | `10` |
+| 12 | 48px | `12` |
 
-| Token | Value |
-|---|---:|
-| 1 | 4px |
-| 2 | 8px |
-| 3 | 12px |
-| 4 | 16px |
-| 5 | 20px |
-| 6 | 24px |
-| 8 | 32px |
-| 10 | 40px |
-| 12 | 48px |
+Radius tokens:
+
+| Token | Value | Usage |
+|---|---:|---|
+| `--radius-sm` | 4px | Small inline elements |
+| `--radius-md` | 6px | Compact controls, small buttons |
+| `--radius-lg` | 8px | Buttons, inputs, navigation items, icon buttons |
+| `--radius-xl` | 12px | Cards, panels, dialogs, textarea containers |
+
+Keep elevation flat. Use borders and background contrast instead of shadows. Modal overlays use a translucent dark foreground (`bg-foreground/30`).
 
 ### Layout Guidelines
 
-- Use consistent page padding.
+- Use consistent page padding and vertical rhythm.
 - Keep content widths comfortable and readable.
 - Use whitespace to create separation instead of unnecessary dividers.
-- Keep dashboard layouts easy to scan.
 - Avoid overcrowding tables and application cards.
-- Ensure layouts adapt naturally to smaller screens.
+- Ensure layouts adapt naturally to smaller screens and never cause horizontal page overflow.
 
-## 6. Components
+## 6. Component System
+
+Reusable UI lives in three layers:
+
+- `src/components/ui/`: base design-system primitives with no feature-specific logic.
+- `src/components/shared/`: app-wide reusable components and layout pieces.
+- `src/features/<feature>/components/`: feature-specific components.
+
+`src/lib/utils.ts` provides a small `cn` class-name helper. Do not duplicate an existing primitive inside a feature; extend or compose the existing component instead.
+
+### UI Primitives (`src/components/ui/`)
+
+| Component | Purpose and conventions |
+|---|---|
+| `Button` / `buttonVariants` | Variants: `primary`, `secondary`, `outline`, `ghost`, `destructive`, `destructive-outline`, `link`. Sizes: `sm`, `md`, `lg`, `icon`. Defaults to `type="button"`, supports `loading` with `aria-busy` and a spinner, and includes a visible primary focus ring. Use `buttonVariants` for link-styled actions. |
+| `Input` | 40px default height, white background, subtle border, 8px radius, primary focus ring, disabled styling, and `aria-invalid` error styling. `inputClasses` is exported for composition. |
+| `Textarea` | Shares input styling with a larger resizable height. |
+| `Select` | Styled native select for reliable keyboard, screen-reader, and mobile behavior. |
+| `Card` | White surface, subtle border, 12px radius, and consistent header/content/footer spacing. Use it to group related information, not as decoration. |
+| `Badge` | Compact status/category label with `neutral`, `primary`, `info`, `success`, `warning`, `error`, and `outline` variants. |
+| `Dialog` | Accessible modal with title/description labeling, Escape and backdrop close, focus placement, focus trapping, focus restoration, body scroll lock, and `dialog`/`alertdialog` roles. |
+| `Tooltip` | Lightweight hover/focus tooltip for short labels on compact controls. The trigger keeps its own accessible name. |
+| `Table` | Container plus semantic table primitives for future table migrations, with subtle dividers and hover rows. |
+
+### Shared Components (`src/components/shared/`)
+
+| Component | Purpose and conventions |
+|---|---|
+| `Brand` | Briefcase mark and optional wordmark. Links to a provided `href` and exposes an accessible `Worksi` label. |
+| `AppShell` | Authenticated application frame: skip link, desktop sidebar, sticky top bar, mobile navigation drawer, and `#main-content` target. |
+| `WorkspaceHeader` | Sticky top bar with the mobile navigation trigger, current section label, account name, sign-out action, and logout error feedback. |
+| `app-navigation.ts` | Single source of truth for workspace navigation groups, active-route matching, and the current section label. |
+| `PageContainer` | Optional `<main>` wrapper for authenticated pages with responsive padding and `narrow` / `default` / `wide` widths. |
+| `PageHeader` | Consistent page title, optional eyebrow, description, title add-on, and action area. |
+| `EmptyState` | Centered, helpful empty state with optional icon and next action. |
+| `ConfirmDialog` | Destructive/confirmation dialog built on `Dialog` and `Button`, with pending and error states. |
 
 ### Buttons
 
-Provide consistent primary, secondary, outline, and destructive button styles.
+Provide consistent primary, secondary, outline, ghost, and destructive styles.
 
 - Primary: Indigo background with white text.
 - Secondary: Neutral background with dark text.
 - Outline: White background with a subtle border.
-- Destructive: Red styling for potentially harmful actions.
+- Ghost: No border or background until hover.
+- Destructive: Red styling for harmful actions; `destructive-outline` is available for lower-emphasis destructive actions.
 - Disabled: Reduced contrast with no interactive behavior.
+- Loading: Spinner plus `aria-busy` and disabled interaction.
 
-Buttons should have clear labels and consistent sizing.
+Buttons should have clear labels, consistent sizing, and 40px default height (44px for large actions). Compact `sm` buttons are 32px.
 
-### Inputs
+### Inputs and Form Controls
 
-- White background.
-- Subtle neutral border.
-- Consistent border radius.
-- Clear placeholder text.
+- White background with a subtle neutral border.
+- Consistent 8px radius and 40px height.
+- Clear placeholder text and visible labels.
 - Visible focus state using the primary color.
-- Clear validation and error messages.
-
-### Cards
-
-- White background.
-- Subtle border.
-- Rounded corners.
-- Minimal or no shadow.
-- Consistent internal padding.
-
-Cards should group related information, not serve as decoration.
-
-### Badges
-
-Use badges for application statuses, categories, and small contextual labels.
-
-- Keep them compact.
-- Use subtle backgrounds.
-- Maintain readable contrast.
-- Avoid excessive colors.
-
-### Tables
-
-Tables should prioritize readability and efficient scanning.
-
-- Clear column headings.
-- Consistent row heights.
-- Subtle row separators.
-- Visible hover states.
-- Responsive behavior for smaller screens.
-- Avoid unnecessary visual decoration.
-
-### Kanban Boards
-
-- Clearly distinguish application stages.
-- Keep cards compact but informative.
-- Make status changes intuitive.
-- Ensure horizontal scrolling works on smaller screens.
+- Error state through `aria-invalid` and a supporting error message, not color alone.
 
 ### Dialogs and Modals
 
 - Use clear titles and descriptions.
 - Keep forms focused.
 - Provide obvious cancel and confirmation actions.
-- Avoid unnecessary steps.
+- Support Escape, backdrop click, focus trapping, and focus restoration.
+- Confirm destructive actions with `ConfirmDialog`.
 
-## 7. Icons
+### Feature Components
+
+Application status badges, Kanban columns, application-specific forms, and feature sections stay inside their feature folders. They should compose the primitives above instead of duplicating base styles. During Stage 1, shared primitives and the shell are established first; feature pages are intentionally not redesigned yet and can migrate to `PageContainer`, `PageHeader`, and the other primitives in later stages.
+
+## 7. Application Shell and Navigation
+
+The authenticated layout (`src/app/(protected)/layout.tsx`) renders `AppShell`.
+
+### Navigation Structure
+
+Navigation is grouped to keep the workspace scannable:
+
+- **Overview:** Dashboard (`/app`)
+- **Job search:** Applications (`/app/applications`), Tasks (`/app/tasks`), Contacts (`/app/contacts`)
+- **Library:** Documents (`/app/documents`), Data export (`/app/data-export`)
+- **Account:** Settings (`/settings`)
+
+Rules:
+
+- Dashboard is active only on its exact route; other sections are active on their route and their detail/child routes.
+- The active item uses `bg-primary-light text-primary`, a filled icon weight, and `aria-current="page"`.
+- Inactive items use secondary text and a subtle hover background.
+- Navigation includes only real, production user routes. Development-only status copy stays on the public home page and page metadata; no dev-only navigation entries are shown in the workspace.
+- The top bar shows the current section label, the account name when space allows, and the existing `Sign out` action. `Sign out` stays disabled until the session has loaded, shows a pending state, and reports errors in an alert banner.
+
+### Desktop Layout
+
+- From the `lg` breakpoint (1024px) upward, a sticky 240px white sidebar shows the Worksi brand and grouped navigation.
+- A sticky 64px top bar spans the content column; its bottom border aligns with the sidebar header.
+- The page area uses the light gray `subtle` background; page content remains readable within its own width.
+- A skip link is the first focusable element and targets `#main-content`.
+
+### Tablet and Mobile Layout
+
+- Below `lg`, the sidebar is hidden and the top bar exposes an `Open navigation` button. This keeps tablet content roomy instead of squeezing pages beside a fixed sidebar.
+- The button opens a left-side navigation drawer (`w-72 max-w-[85vw]`) with a modal dialog role, `aria-modal="true"`, a `Close navigation` button, and the same grouped navigation.
+- The drawer closes on Escape, backdrop click, the close button, or navigation selection. Focus moves into the drawer on open, stays trapped while open, and returns to the trigger on close.
+- Body scroll is locked while the drawer is open.
+- The top bar keeps the section label, account name when there is room, and the `Sign out` control usable at tablet and mobile widths.
+
+## 8. Icons
 
 Use **Lucide React** for interface icons.
 
 Guidelines:
 
 - Use icons consistently.
-- Prefer 16px to 24px sizes.
+- Prefer 16px to 20px in controls and navigation, up to 24px when larger emphasis is needed.
 - Use consistent stroke weight.
 - Avoid mixing icon libraries.
 - Do not use emoji as substitutes for interface icons.
+- Mark decorative icons `aria-hidden="true"`.
 
 Icons should support recognition and usability, not add decoration.
 
-## 8. Interaction and Feedback
+## 9. Interaction and Feedback
 
 Every interactive element should provide clear feedback.
 
@@ -243,45 +289,48 @@ Every interactive element should provide clear feedback.
 
 ### Guidelines
 
-- Use subtle transitions.
-- Keep animations short and purposeful.
-- Avoid distracting movement.
+- Use subtle color transitions; avoid distracting movement.
 - Provide confirmation for destructive actions.
 - Show clear feedback after successful operations.
 - Make empty states helpful by suggesting the next action.
+- Use `role="status"` for loading/success updates and `role="alert"` for errors where appropriate.
 
-## 9. Responsive Design
+## 10. Responsive Design
 
 Worksi should be designed desktop-first while remaining fully usable on smaller screens.
 
 ### Desktop
+
 - Sidebar navigation.
-- Spacious dashboard.
+- Spacious content area.
 - Full application tables and Kanban boards.
 
 ### Tablet
-- More compact navigation.
-- Adjusted content spacing.
-- Responsive tables and boards.
+
+- Compact top bar with drawer navigation below `lg`, keeping full content width available.
+- Content spacing adjusts at `sm`/`lg`; responsive tables and boards remain scrollable within their containers.
 
 ### Mobile
-- Compact navigation.
-- Single-column layouts where appropriate.
-- Touch-friendly controls.
-- Simplified tables or alternative layouts.
-- Forms that fit smaller screens.
 
-## 10. Accessibility
+- Drawer navigation triggered from the top bar.
+- Single-column layouts where appropriate.
+- Touch-friendly controls (40px primary actions and navigation items; 32px compact controls only where appropriate).
+- Simplified tables or alternative layouts.
+- Forms that fit smaller screens without horizontal page overflow.
+
+## 11. Accessibility
 
 - Maintain sufficient color contrast.
-- Use semantic HTML elements.
-- Provide accessible labels for inputs.
-- Support keyboard navigation.
-- Make focus states visible.
+- Use semantic HTML elements and landmarks (`header`, `nav`, `main`).
+- Provide accessible labels for inputs and icon-only controls.
+- Support keyboard navigation, including Escape for dialogs and drawers.
+- Make focus states visible with a primary focus ring.
+- Trap focus inside modal surfaces and restore focus on close.
 - Do not rely exclusively on color to communicate information.
-- Respect reduced-motion preferences.
+- Respect `prefers-reduced-motion`.
+- Provide a skip link to the main content area.
 
-## 11. Design Implementation Rules
+## 12. Design Implementation Rules
 
 - Define reusable design tokens for colors, typography, spacing, and radii.
 - Use shared UI components instead of duplicating styles.
@@ -289,9 +338,10 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Avoid one-off styling unless there is a clear reason.
 - Keep components visually consistent across the application.
 - Prioritize usability over visual complexity.
+- Do not introduce unnecessary dependencies.
 - Do not introduce dark mode until the light-mode experience is complete and consistent.
 
-## 12. Design Goal
+## 13. Design Goal
 
 Worksi should feel like a focused workspace where users can manage their career opportunities without unnecessary distractions.
 

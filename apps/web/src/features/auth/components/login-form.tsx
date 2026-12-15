@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
 import { ApiError, apiRequest } from "../lib/api";
 import type { User } from "../types";
 import { AuthField } from "./auth-field";
@@ -100,13 +101,9 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
           {serverError}
         </p>
       )}
-      <button
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-        disabled={login.isPending}
-        type="submit"
-      >
+      <Button className="w-full" loading={login.isPending} type="submit">
         {login.isPending ? "Signing in..." : "Sign in"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
 import { ApiError, apiRequest } from "../lib/api";
 import type { User } from "../types";
 import { AuthField } from "./auth-field";
@@ -159,7 +160,7 @@ export function ProfileSettings({ user }: { user: User }) {
         aria-labelledby="profile-heading"
         className="rounded-xl border border-border bg-white p-6 sm:p-8"
       >
-        <h2 className="text-lg font-semibold" id="profile-heading">
+        <h2 className="text-base font-semibold" id="profile-heading">
           Profile
         </h2>
         <p className="mt-1 text-sm text-secondary">
@@ -189,13 +190,13 @@ export function ProfileSettings({ user }: { user: User }) {
           {profileMessage && (
             <StatusMessage message={profileMessage} kind="success" />
           )}
-          <button
-            className="min-h-11 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={saveProfile.isPending || !csrfToken}
+          <Button
+            disabled={!csrfToken}
+            loading={saveProfile.isPending}
             type="submit"
           >
             {saveProfile.isPending ? "Saving..." : "Save profile"}
-          </button>
+          </Button>
         </form>
       </section>
 
@@ -203,7 +204,7 @@ export function ProfileSettings({ user }: { user: User }) {
         aria-labelledby="password-heading"
         className="rounded-xl border border-border bg-white p-6 sm:p-8"
       >
-        <h2 className="text-lg font-semibold" id="password-heading">
+        <h2 className="text-base font-semibold" id="password-heading">
           Change password
         </h2>
         <p className="mt-1 text-sm text-secondary">
@@ -244,13 +245,14 @@ export function ProfileSettings({ user }: { user: User }) {
           {passwordMessage && (
             <StatusMessage message={passwordMessage} kind="success" />
           )}
-          <button
-            className="min-h-11 rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={changePassword.isPending || !csrfToken}
+          <Button
+            disabled={!csrfToken}
+            loading={changePassword.isPending}
             type="submit"
+            variant="outline"
           >
             {changePassword.isPending ? "Updating..." : "Update password"}
-          </button>
+          </Button>
         </form>
       </section>
     </div>
