@@ -325,9 +325,10 @@ def list_applications(
         )
     )
 
-    total = db.scalar(
-        select(func.count()).select_from(statement.order_by(None).subquery())
-    ) or 0
+    total = (
+        db.scalar(select(func.count()).select_from(statement.order_by(None).subquery()))
+        or 0
+    )
     sort_column = {
         ApplicationSortField.CREATED_AT: Application.created_at,
         ApplicationSortField.UPDATED_AT: Application.updated_at,
@@ -338,11 +339,15 @@ def list_applications(
         if sort_order == "desc"
         else sort_column.asc().nullslast()
     )
-    results = db.scalars(
-        statement.order_by(ordering, Application.id)
-        .offset((page - 1) * page_size)
-        .limit(page_size)
-    ).unique().all()
+    results = (
+        db.scalars(
+            statement.order_by(ordering, Application.id)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+        .unique()
+        .all()
+    )
     return list(results), total
 
 

@@ -102,9 +102,7 @@ class Application(Base):
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default=ApplicationStatus.SAVED.value
     )
-    date_saved: Mapped[date] = mapped_column(
-        Date, nullable=False, default=date.today
-    )
+    date_saved: Mapped[date] = mapped_column(Date, nullable=False, default=date.today)
     date_applied: Mapped[date | None] = mapped_column(Date)
     next_action: Mapped[str | None] = mapped_column(String(200))
     notes: Mapped[str | None] = mapped_column(Text)

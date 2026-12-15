@@ -50,6 +50,18 @@ export function WorkspaceHeader() {
           </Link>
           <Link
             className="text-sm text-secondary hover:text-foreground"
+            href="/app/tasks"
+          >
+            Tasks
+          </Link>
+          <Link
+            className="text-sm text-secondary hover:text-foreground"
+            href="/app/contacts"
+          >
+            Contacts
+          </Link>
+          <Link
+            className="text-sm text-secondary hover:text-foreground"
             href="/settings"
           >
             Account settings

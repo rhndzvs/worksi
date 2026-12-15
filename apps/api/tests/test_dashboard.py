@@ -126,9 +126,7 @@ async def test_dashboard_counts_statuses_recent_and_saved_next_actions(
         "rejected",
         "hired",
     ]
-    assert {
-        application["id"] for application in payload["next_actions"]
-    } == {
+    assert {application["id"] for application in payload["next_actions"]} == {
         applications["saved"]["id"],
         applications["interview"]["id"],
         applications["offer"]["id"],

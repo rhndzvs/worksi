@@ -1,4 +1,9 @@
 import type { Application, ApplicationStatus } from "../applications/types";
+import type {
+  CareerAssessment,
+  CareerInterview,
+  CareerTask,
+} from "../career/types";
 
 export interface DashboardResponse {
   statistics: {
@@ -11,6 +16,14 @@ export interface DashboardResponse {
   status_counts: Record<ApplicationStatus, number>;
   recent_applications: Application[];
   next_actions: Application[];
+  overdue_task_count: number;
+  tasks_due_today_count: number;
+  upcoming_task_count: number;
+  overdue_tasks: CareerTask[];
+  tasks_due_today: CareerTask[];
+  upcoming_tasks: CareerTask[];
+  upcoming_interviews: CareerInterview[];
+  upcoming_assessments: CareerAssessment[];
 }
 
 export const DASHBOARD_QUERY_KEY = ["dashboard"] as const;

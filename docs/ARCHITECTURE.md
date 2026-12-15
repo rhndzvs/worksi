@@ -305,15 +305,47 @@ POST   /api/v1/companies
 ### Interviews
 
 ```text
-GET  /api/v1/interviews
-POST /api/v1/interviews
+GET    /api/v1/applications/{id}/interviews
+POST   /api/v1/applications/{id}/interviews
+GET    /api/v1/interviews/{id}
+PATCH  /api/v1/interviews/{id}
+DELETE /api/v1/interviews/{id}
+```
+
+### Assessments
+
+```text
+GET    /api/v1/applications/{id}/assessments
+POST   /api/v1/applications/{id}/assessments
+GET    /api/v1/assessments/{id}
+PATCH  /api/v1/assessments/{id}
+DELETE /api/v1/assessments/{id}
 ```
 
 ### Tasks
 
 ```text
-GET  /api/v1/tasks
-POST /api/v1/tasks
+GET    /api/v1/tasks
+POST   /api/v1/tasks
+GET    /api/v1/tasks/{id}
+PATCH  /api/v1/tasks/{id}
+DELETE /api/v1/tasks/{id}
+```
+
+### Contacts and application activity
+
+```text
+GET    /api/v1/contacts
+POST   /api/v1/contacts
+GET    /api/v1/contacts/{id}
+PATCH  /api/v1/contacts/{id}
+DELETE /api/v1/contacts/{id}
+GET    /api/v1/contacts/{id}/applications
+GET    /api/v1/applications/{id}/contacts
+POST   /api/v1/applications/{id}/contacts
+POST   /api/v1/applications/{id}/contacts/create
+DELETE /api/v1/applications/{id}/contacts/{contact_id}
+GET    /api/v1/applications/{id}/activities
 ```
 
 ### Dashboard
@@ -337,18 +369,19 @@ Kanban column totals remain accurate without loading every application.
 
 Use PostgreSQL as the primary relational database.
 
-Initial entities:
+Current and planned entities:
 
 - `users`
 - `companies`
 - `applications`
-- `status_history`
+- `application_status_history`
 - `interviews`
+- `assessments`
 - `tasks`
 - `activities`
 - `contacts`
-- `documents`
 - `application_contacts`
+- `documents` (planned)
 - `application_documents`
 
 ### Important Design Rules
@@ -374,6 +407,26 @@ Application status history is inserted in the same database transaction as
 application creation and status updates. Updating an application without
 changing its status does not add a history row. History is exposed read-only
 through the API; deleting an application cascades to its own history records.
+
+Interviews and assessments are separate application-owned records, so an
+application can have multiple interview rounds and assessments. Tasks may be
+general career tasks or linked to an application; an undated task is valid.
+Composite owner foreign keys prevent a linked record from referencing another
+user's application.
+
+Contacts are reusable user-owned records. The `application_contacts`
+association uses a composite primary key to prevent duplicate links and
+composite owner foreign keys to ensure the contact and application belong to
+the same user. Deleting an application removes its associations, but leaves
+reusable contact records intact.
+
+`activities` stores meaningful career events for application timelines. The
+timeline combines these events with `application_status_history` at read time;
+status history remains the authoritative source and is not copied into
+`activities`. Deleting an application cascades to its interviews, assessments,
+application-linked tasks, activity events, contact associations, and status
+history. General tasks and reusable contacts are retained. Individual record
+deletion retains its meaningful activity event while the application exists.
 
 ## 9. Authentication and Security
 

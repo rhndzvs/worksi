@@ -110,9 +110,7 @@ def update_application(
     if application is None:
         raise _not_found()
     try:
-        updated = application_service.update_application(
-            db, user, application, payload
-        )
+        updated = application_service.update_application(db, user, application, payload)
     except ValueError as error:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

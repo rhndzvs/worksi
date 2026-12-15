@@ -309,9 +309,7 @@ async def test_password_change_keeps_current_session_and_revokes_others(
 
 
 @pytest.mark.anyio
-async def test_password_change_rejects_incorrect_current_password(
-    client, db_session
-):
+async def test_password_change_rejects_incorrect_current_password(client, db_session):
     await register(client)
     csrf_token = (await client.get(ME_URL)).headers["x-csrf-token"]
 

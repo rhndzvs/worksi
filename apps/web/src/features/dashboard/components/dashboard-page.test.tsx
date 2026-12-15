@@ -65,6 +65,14 @@ const dashboard: DashboardResponse = {
   status_counts: statusCounts,
   recent_applications: [application],
   next_actions: [application],
+  overdue_task_count: 0,
+  tasks_due_today_count: 0,
+  upcoming_task_count: 0,
+  overdue_tasks: [],
+  tasks_due_today: [],
+  upcoming_tasks: [],
+  upcoming_interviews: [],
+  upcoming_assessments: [],
 };
 
 function response(body: unknown, status = 200, headers: Record<string, string> = {}) {
@@ -159,6 +167,14 @@ describe("dashboard", () => {
       },
       recent_applications: [],
       next_actions: [],
+      overdue_task_count: 0,
+      tasks_due_today_count: 0,
+      upcoming_task_count: 0,
+      overdue_tasks: [],
+      tasks_due_today: [],
+      upcoming_tasks: [],
+      upcoming_interviews: [],
+      upcoming_assessments: [],
     };
     mockDashboard(emptyDashboard);
     const { unmount } = renderDashboard();

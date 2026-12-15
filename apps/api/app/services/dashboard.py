@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.application_types import ApplicationStatus
 from app.models import Application, User
 from app.services.applications import count_applications_by_status
+from app.services.career import get_career_dashboard
 
 _ACTIVE_STATUSES = (
     ApplicationStatus.SAVED,
@@ -39,7 +40,9 @@ def get_dashboard_data(db: Session, user: User) -> DashboardData:
                 Application.id,
             )
             .limit(5)
-        ).unique().all()
+        )
+        .unique()
+        .all()
     )
     next_actions = list(
         db.scalars(
@@ -56,7 +59,9 @@ def get_dashboard_data(db: Session, user: User) -> DashboardData:
                 Application.id,
             )
             .limit(5)
-        ).unique().all()
+        )
+        .unique()
+        .all()
     )
 
     return {
@@ -70,4 +75,5 @@ def get_dashboard_data(db: Session, user: User) -> DashboardData:
         "status_counts": status_counts,
         "recent_applications": recent_applications,
         "next_actions": next_actions,
+        **get_career_dashboard(db, user),
     }

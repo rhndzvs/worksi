@@ -146,8 +146,7 @@ async def test_application_list_search_filters_sort_and_pagination(client):
         assert response.status_code == 201
 
     response = await client.get(
-        APPLICATIONS_URL
-        + "?search=engineer&status=applied&employment_type=full_time"
+        APPLICATIONS_URL + "?search=engineer&status=applied&employment_type=full_time"
         "&sort_by=date_applied&sort_order=asc&page=1&page_size=1"
     )
     assert response.status_code == 200
@@ -263,9 +262,7 @@ async def test_application_mutations_require_csrf(client):
     )
 
     assert response.status_code == 403
-    assert (
-        await client.get(APPLICATIONS_URL)
-    ).json()["total"] == 0
+    assert (await client.get(APPLICATIONS_URL)).json()["total"] == 0
 
 
 @pytest.mark.anyio
@@ -284,20 +281,19 @@ async def test_application_delete_removes_application(client, db_session):
     )
 
     assert deleted.status_code == 204
+    assert (await client.get(f"{APPLICATIONS_URL}/{application_id}")).status_code == 404
     assert (
-        await client.get(f"{APPLICATIONS_URL}/{application_id}")
-    ).status_code == 404
-    assert db_session.scalar(
-        select(func.count()).select_from(Application).where(
-            Application.id == UUID(application_id)
+        db_session.scalar(
+            select(func.count())
+            .select_from(Application)
+            .where(Application.id == UUID(application_id))
         )
-    ) == 0
+        == 0
+    )
 
 
 def test_application_payload_rejects_reversed_salary_range():
-    with pytest.raises(
-        ValueError, match="Minimum salary cannot exceed maximum salary"
-    ):
+    with pytest.raises(ValueError, match="Minimum salary cannot exceed maximum salary"):
         ApplicationCreate.model_validate(
             {**APPLICATION, "salary_min": 150000, "salary_max": 100000}
         )

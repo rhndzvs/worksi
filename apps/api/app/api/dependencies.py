@@ -78,5 +78,3 @@ def require_csrf(
             detail="CSRF token is missing or invalid",
         )
     return session
-
-

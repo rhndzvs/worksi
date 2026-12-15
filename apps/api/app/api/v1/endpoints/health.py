@@ -19,6 +19,4 @@ def get_health(response: Response) -> HealthResponse:
     if not database_available:
         response.status_code = 503
 
-    return HealthResponse(
-        database="available" if database_available else "unavailable"
-    )
+    return HealthResponse(database="available" if database_available else "unavailable")

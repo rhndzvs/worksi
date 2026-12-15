@@ -86,6 +86,50 @@ export function DashboardPage() {
             </div>
           </section>
 
+          <section aria-labelledby="career-reminders-heading" className="mt-6">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-semibold" id="career-reminders-heading">
+                  Career reminders
+                </h2>
+                <p className="mt-1 text-sm text-secondary">
+                  {query.data.overdue_task_count} overdue ·{" "}
+                  {query.data.tasks_due_today_count} due today ·{" "}
+                  {query.data.upcoming_task_count} upcoming tasks
+                </p>
+              </div>
+              <Link className="text-sm font-medium text-primary hover:text-primary-hover" href="/app/tasks">
+                View tasks
+              </Link>
+            </div>
+            {query.data.overdue_tasks.length === 0 &&
+            query.data.tasks_due_today.length === 0 &&
+            query.data.upcoming_tasks.length === 0 &&
+            query.data.upcoming_interviews.length === 0 &&
+            query.data.upcoming_assessments.length === 0 ? (
+              <p className="border-y border-border py-5 text-sm text-secondary">
+                No upcoming reminders. Add tasks, interviews, or assessments to keep deadlines visible.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border border-y border-border bg-white">
+                {[
+                  ...query.data.overdue_tasks.map((item) => ({ kind: "Overdue task", title: item.title, date: item.due_at, href: "/app/tasks" })),
+                  ...query.data.tasks_due_today.map((item) => ({ kind: "Due today", title: item.title, date: item.due_at, href: "/app/tasks" })),
+                  ...query.data.upcoming_tasks.map((item) => ({ kind: "Upcoming task", title: item.title, date: item.due_at, href: "/app/tasks" })),
+                  ...query.data.upcoming_interviews.map((item) => ({ kind: "Interview", title: item.title, date: item.scheduled_at, href: `/app/applications/${item.application_id}` })),
+                  ...query.data.upcoming_assessments.map((item) => ({ kind: "Assessment", title: item.title, date: item.due_at, href: `/app/applications/${item.application_id}` })),
+                ].map((item, index) => (
+                  <li key={`${item.kind}-${item.title}-${index}`}>
+                    <Link className="flex flex-wrap justify-between gap-2 px-3 py-3 hover:bg-subtle/60" href={item.href}>
+                      <span><span className="block text-sm font-medium">{item.title}</span><span className="mt-1 block text-xs text-secondary">{item.kind}</span></span>
+                      <time className="text-xs text-secondary">{item.date ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.date)) : "No due date"}</time>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)]">
             <div className="space-y-8">
               <section aria-labelledby="status-breakdown-heading">

@@ -8,10 +8,12 @@ clear workspace.
 
 ## Development status
 
-**Milestone 4: Dashboard and Application Views is implemented.** Signed-in users
-can review job-search metrics, see recent applications and recorded next
-actions, and manage applications in a searchable, filterable table or Kanban
-board. Interview records and follow-up task management are not implemented yet.
+**Milestone 5: Career Activity Management is in progress.** Signed-in users can
+review application progress, manage interviews and assessments for each
+application, organize general and application-linked follow-up tasks, and keep
+reusable recruiter contacts. Application pages include an activity timeline,
+and the dashboard highlights task counts and upcoming deadlines. Milestone
+verification and completion are still in progress.
 
 ## Technology
 
@@ -139,8 +141,14 @@ at <http://localhost:3000/app>. Use
 <http://localhost:3000/app/applications> to add and manage opportunities, then
 switch between the list and Kanban views. Each application includes its
 company and role details, current status, and a read-only history of status
-changes. Application records and companies are private to the signed-in
-account.
+changes. Application pages also support multiple interview rounds and
+assessments, linked tasks, reusable contacts, and an event timeline. Use
+<http://localhost:3000/app/tasks> to manage follow-ups and reminders, or
+<http://localhost:3000/app/contacts> to search and manage reusable contacts.
+Application records, career records, and contacts are private to the signed-in
+account. Removing an application deletes its related interviews, assessments,
+application-linked tasks, timeline events, and contact links; reusable
+contacts and general tasks remain.
 
 The API uses a database-backed revocable session with an HttpOnly cookie. A
 session expires after seven days by default. The API returns a CSRF token in

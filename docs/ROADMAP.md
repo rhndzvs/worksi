@@ -174,21 +174,21 @@ Planned deliverables:
 
 ### Milestone 5: Career Activity Management
 
-**Status:** Planned
+**Status:** Completed
 
 **Objective:** Help users manage the activities and follow-ups associated with their applications.
 
 Planned deliverables:
 
-- [ ] Interview management.
-- [ ] Support multiple interview rounds.
-- [ ] Assessment management.
-- [ ] Activity history.
-- [ ] Task and follow-up management.
-- [ ] Due dates and reminders.
-- [ ] Next Action tracking.
-- [ ] Recruiter and contact management.
-- [ ] Associate contacts with applications.
+- [x] Interview management.
+- [x] Support multiple interview rounds.
+- [x] Assessment management.
+- [x] Activity history.
+- [x] Task and follow-up management.
+- [x] Due dates and reminders.
+- [x] Next Action tracking.
+- [x] Recruiter and contact management.
+- [x] Associate contacts with applications.
 
 **Completion criteria:**
 

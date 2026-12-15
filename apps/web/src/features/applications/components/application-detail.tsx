@@ -15,6 +15,7 @@ import {
   statusLabel,
 } from "../types";
 import { StatusBadge } from "./status-badge";
+import { ApplicationCareerSections } from "../../career/components/application-career-sections";
 
 function displayDate(value: string | null): string {
   if (!value) return "Not set";
@@ -247,6 +248,8 @@ export function ApplicationDetail({ applicationId }: { applicationId: string }) 
         </section>
       </div>
 
+      <ApplicationCareerSections applicationId={applicationId} />
+
       {confirmingDelete && (
         <div
           aria-labelledby="delete-confirmation-title"
@@ -260,7 +263,9 @@ export function ApplicationDetail({ applicationId }: { applicationId: string }) 
             </h2>
             <p className="mt-2 text-sm leading-6 text-secondary">
               This will permanently remove {application.job_title} at{" "}
-              {application.company.name} and its status history.
+              {application.company.name}, its status history, and its related
+              interviews, assessments, tasks, and activities. Reusable contacts
+              will remain in your contacts list.
             </p>
             {deleteError && (
               <p className="mt-4 text-sm text-error" role="alert">
