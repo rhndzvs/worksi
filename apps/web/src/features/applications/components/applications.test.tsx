@@ -1,9 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/components/auth-provider";
 import { ApplicationDetail } from "./application-detail";
 import { ApplicationForm } from "./application-form";
 import { ApplicationsPage } from "./applications-page";
+import type { Application, ApplicationStatus } from "../types";
 
 const navigation = vi.hoisted(() => ({
   push: vi.fn(),
@@ -24,7 +31,7 @@ const user = {
   updated_at: "2026-12-15T00:00:00Z",
 };
 
-const application = {
+const application: Application = {
   id: "dbf04c91-718a-45e9-9fe5-b0a2be5d2f73",
   company: {
     id: "ab5fe119-a375-4bfc-a0ae-1e4b85da8705",
@@ -74,8 +81,28 @@ function jsonResponse(
   });
 }
 
-function applicationList(items = [application]) {
-  return { items, total: items.length, page: 1, page_size: 100 };
+function applicationList(items: Application[] = [application]) {
+  const status_counts: Record<ApplicationStatus, number> = {
+    saved: 0,
+    applied: 0,
+    screening: 0,
+    interview: 0,
+    assessment: 0,
+    offer: 0,
+    hired: 0,
+    rejected: 0,
+    withdrawn: 0,
+    expired: 0,
+    archived: 0,
+  };
+  for (const item of items) status_counts[item.status] += 1;
+  return {
+    items,
+    total: items.length,
+    page: 1,
+    page_size: 100,
+    status_counts,
+  };
 }
 
 function mockApi(
@@ -124,16 +151,257 @@ describe("application management", () => {
     fireEvent.change(screen.getByLabelText("Filter by status"), {
       target: { value: "applied" },
     });
+    fireEvent.change(screen.getByLabelText("Filter by work arrangement"), {
+      target: { value: "remote" },
+    });
 
     await waitFor(() => {
       const request = fetchMock.mock.calls
         .map((call) => String(call[0]))
-        .find((url) => url.includes("search=acme") && url.includes("status=applied"));
+        .find(
+          (url) =>
+            url.includes("search=acme") &&
+            url.includes("status=applied") &&
+            url.includes("work_arrangement=remote"),
+        );
       expect(request).toBeDefined();
     });
     expect(
       await screen.findByText("No applications match these filters."),
     ).toBeVisible();
+  });
+
+  it("renders the structured table and changes sorting", async () => {
+    const fetchMock = mockApi((url) => {
+      if (url.includes("/applications?")) {
+        return jsonResponse(applicationList());
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderWithAuth(<ApplicationsPage />);
+
+    expect(await screen.findByRole("link", { name: "Software Engineer" }))
+      .toHaveAttribute("href", `/app/applications/${application.id}`);
+    expect(
+      screen.getByRole("columnheader", { name: "Work arrangement" }),
+    ).toBeVisible();
+    expect(screen.getByText("Review posting")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sort ascending" }));
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(([url]) =>
+          String(url).includes("sort_order=asc"),
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it("paginates through the table results", async () => {
+    const secondApplication: Application = {
+      ...application,
+      id: "50df4099-1a0e-4e16-b9f0-54153a39fba9",
+      job_title: "Product Designer",
+    };
+    const fetchMock = mockApi((url) => {
+      if (url.includes("/applications?")) {
+        const secondPage = url.includes("page=2");
+        return jsonResponse({
+          ...applicationList([secondPage ? secondApplication : application]),
+          total: 21,
+          page: secondPage ? 2 : 1,
+          page_size: 20,
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderWithAuth(<ApplicationsPage />);
+
+    expect(await screen.findByText("Page 1 of 2")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(
+      await screen.findByRole("link", { name: "Product Designer" }),
+    ).toBeVisible();
+    expect(screen.getByText("Page 2 of 2")).toBeVisible();
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes("page=2")),
+    ).toBe(true);
+  });
+
+  it("preserves search and status filters when switching views", async () => {
+    const fetchMock = mockApi((url) => {
+      if (url.includes("/applications?")) return jsonResponse(applicationList([]));
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderWithAuth(<ApplicationsPage />);
+
+    await screen.findByText("No applications yet");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search applications" }), {
+      target: { value: "Acme" },
+    });
+    fireEvent.change(screen.getByLabelText("Filter by status"), {
+      target: { value: "applied" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
+
+    expect(screen.getByRole("searchbox", { name: "Search applications" }))
+      .toHaveValue("Acme");
+    expect(screen.getByLabelText("Filter by status")).toHaveValue("applied");
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(
+          ([url]) =>
+            String(url).includes("search=Acme") &&
+            String(url).includes("status=applied"),
+        ),
+      ).toBe(true);
+    });
+    const listRequestCount = fetchMock.mock.calls.filter(([url]) => {
+      const requestUrl = String(url);
+      return (
+        requestUrl.includes("search=Acme") &&
+        requestUrl.includes("status=applied") &&
+        requestUrl.includes("page_size=20")
+      );
+    }).length;
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    expect(await screen.findByText("No applications match these filters."))
+      .toBeVisible();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => {
+        const requestUrl = String(url);
+        return (
+          requestUrl.includes("search=Acme") &&
+          requestUrl.includes("status=applied") &&
+          requestUrl.includes("page_size=20")
+        );
+      }),
+    ).toHaveLength(listRequestCount);
+  });
+
+  it("moves a Kanban card with the accessible status control", async () => {
+    let currentApplication = application;
+    const fetchMock = mockApi((url, init) => {
+      if (url.includes("/applications?")) {
+        return jsonResponse(applicationList([currentApplication]));
+      }
+      if (
+        url.endsWith(`/applications/${application.id}`) &&
+        init?.method === "PATCH"
+      ) {
+        currentApplication = { ...application, status: "applied" };
+        return jsonResponse(currentApplication);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderWithAuth(<ApplicationsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
+
+    const savedColumn = await screen.findByRole("region", {
+      name: "Saved applications",
+    });
+    expect(savedColumn).toBeVisible();
+    expect(within(savedColumn).getByLabelText("1 application")).toBeVisible();
+    const statusControl = await screen.findByLabelText(
+      "Change status for Software Engineer",
+    );
+    fireEvent.change(statusControl, { target: { value: "applied" } });
+
+    expect(
+      await screen.findByText("Software Engineer moved to Applied."),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("Change status for Software Engineer"),
+      ).toHaveValue("applied");
+    });
+    const updateRequest = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url).endsWith(`/applications/${application.id}`) &&
+        init?.method === "PATCH",
+    );
+    expect(JSON.parse(String(updateRequest?.[1]?.body))).toEqual({
+      status: "applied",
+    });
+    expect(
+      new Headers(updateRequest?.[1]?.headers).get("X-CSRF-Token"),
+    ).toBe("csrf-application");
+  });
+
+  it("moves a Kanban card between columns with drag and drop", async () => {
+    let currentApplication = application;
+    const fetchMock = mockApi((url, init) => {
+      if (url.includes("/applications?")) {
+        return jsonResponse(applicationList([currentApplication]));
+      }
+      if (
+        url.endsWith(`/applications/${application.id}`) &&
+        init?.method === "PATCH"
+      ) {
+        currentApplication = { ...application, status: "interview" };
+        return jsonResponse(currentApplication);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderWithAuth(<ApplicationsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
+
+    const card = await screen.findByRole("article", {
+      name: "Software Engineer application card",
+    });
+    const interviewColumn = screen.getByRole("region", {
+      name: "Interview applications",
+    });
+    const dataTransfer = {
+      effectAllowed: "",
+      getData: () => application.id,
+      setData: vi.fn(),
+    };
+    fireEvent.dragStart(card, { dataTransfer });
+    fireEvent.drop(interviewColumn, { dataTransfer });
+
+    expect(
+      await screen.findByText("Software Engineer moved to Interview."),
+    ).toBeVisible();
+    expect(
+      new Headers(
+        fetchMock.mock.calls.find(
+          ([url, init]) =>
+            String(url).endsWith(`/applications/${application.id}`) &&
+            init?.method === "PATCH",
+        )?.[1]?.headers,
+      ).get("X-CSRF-Token"),
+    ).toBe("csrf-application");
+  });
+
+  it("keeps a Kanban card in its original status when the update fails", async () => {
+    mockApi((url, init) => {
+      if (url.includes("/applications?")) {
+        return jsonResponse(applicationList());
+      }
+      if (
+        url.endsWith(`/applications/${application.id}`) &&
+        init?.method === "PATCH"
+      ) {
+        return jsonResponse({ detail: "Please retry" }, 503);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderWithAuth(<ApplicationsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
+
+    const statusControl = await screen.findByLabelText(
+      "Change status for Software Engineer",
+    );
+    fireEvent.change(statusControl, { target: { value: "applied" } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to update status: Please retry",
+    );
+    expect(
+      screen.getByLabelText("Change status for Software Engineer"),
+    ).toHaveValue("saved");
   });
 
   it("creates an application after validating required fields", async () => {

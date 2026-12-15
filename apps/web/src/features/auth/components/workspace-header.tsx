@@ -32,7 +32,16 @@ export function WorkspaceHeader() {
         <Link className="text-base font-semibold tracking-tight" href="/app">
           worksi
         </Link>
-        <nav aria-label="Account navigation" className="flex items-center gap-4">
+        <nav
+          aria-label="Account navigation"
+          className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 sm:gap-4"
+        >
+          <Link
+            className="text-sm text-secondary hover:text-foreground"
+            href="/app"
+          >
+            Dashboard
+          </Link>
           <Link
             className="text-sm text-secondary hover:text-foreground"
             href="/app/applications"

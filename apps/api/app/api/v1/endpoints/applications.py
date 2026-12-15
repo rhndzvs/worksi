@@ -60,6 +60,14 @@ def list_applications(
         total=total,
         page=page,
         page_size=page_size,
+        status_counts=application_service.count_applications_by_status(
+            db,
+            user,
+            search=search,
+            status_filter=status_filter.value if status_filter else None,
+            employment_type=employment_type.value if employment_type else None,
+            work_arrangement=work_arrangement.value if work_arrangement else None,
+        ),
     )
 
 

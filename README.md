@@ -8,10 +8,10 @@ clear workspace.
 
 ## Development status
 
-Worksi is in **Milestone 3: Job Application Management**. Users can create an
-account, sign in, manage their profile, and maintain a private list of job
-applications with status history. Kanban, analytics, interviews, and follow-up
-tasks are not implemented yet.
+**Milestone 4: Dashboard and Application Views is implemented.** Signed-in users
+can review job-search metrics, see recent applications and recorded next
+actions, and manage applications in a searchable, filterable table or Kanban
+board. Interview records and follow-up task management are not implemented yet.
 
 ## Technology
 
@@ -134,11 +134,13 @@ python -m alembic upgrade head
 
 Create an account at <http://localhost:3000/register>, sign in at
 <http://localhost:3000/login>, and manage your account at
-<http://localhost:3000/settings>. After signing in, use
-<http://localhost:3000/app/applications> to add and manage opportunities. Each
-application includes its company and role details, current status, and a
-read-only history of status changes. Application records and companies are
-private to the signed-in account.
+<http://localhost:3000/settings>. After signing in, the dashboard is available
+at <http://localhost:3000/app>. Use
+<http://localhost:3000/app/applications> to add and manage opportunities, then
+switch between the list and Kanban views. Each application includes its
+company and role details, current status, and a read-only history of status
+changes. Application records and companies are private to the signed-in
+account.
 
 The API uses a database-backed revocable session with an HttpOnly cookie. A
 session expires after seven days by default. The API returns a CSRF token in

@@ -188,6 +188,7 @@ class ApplicationListRead(BaseModel):
     total: int
     page: int
     page_size: int
+    status_counts: dict[ApplicationStatus, int]
 
 
 class CompanyListRead(BaseModel):

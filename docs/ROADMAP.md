@@ -53,10 +53,10 @@ Planned deliverables:
 - [x] Create CONTRIBUTING.md.
 - [ ] Verify that the frontend, backend, and database work together.
 
-The frontend and backend checks pass locally. Docker is unavailable in the
-current environment, so PostgreSQL startup and full-stack database connectivity
-remain unverified. The GitHub Actions workflow is configured but awaits its
-first run on a push or pull request.
+PostgreSQL and API connectivity have been verified through Docker Compose and
+live API checks. Frontend and backend automated checks pass separately, but
+browser-driven full-stack integration and the first GitHub Actions run remain
+unverified.
 
 **Completion criteria:**
 
@@ -86,13 +86,12 @@ Planned deliverables:
 - [x] Authentication state handling on the frontend.
 - [x] User-specific account access through the authenticated user identity.
 - [x] Backend and frontend authentication tests.
-- [ ] Verify PostgreSQL migrations and end-to-end frontend/API authentication.
+- [ ] Verify browser-driven frontend/API authentication.
 
-The account flows and automated checks pass with SQLite-backed API tests and
-offline Alembic SQL generation. The PostgreSQL migration and live frontend/API
-integration still need verification; Docker Engine is unavailable in the
-current environment. Job-application ownership checks are deferred until those
-user-owned resources are introduced in a later milestone.
+The authentication API, PostgreSQL migrations, and automated frontend and
+backend tests have been verified. A browser-driven frontend/API authentication
+flow remains unverified. User-owned application data isolation is verified
+through the application-management API tests and PostgreSQL integration checks.
 
 **Completion criteria:**
 
@@ -104,23 +103,23 @@ user-owned resources are introduced in a later milestone.
 
 ### Milestone 3: Job Application Management
 
-**Status:** Planned
+**Status:** Completed
 
 **Objective:** Build the core functionality of Worksi by allowing users to manage their job applications.
 
 Planned deliverables:
 
-- [ ] Create job applications.
-- [ ] View application details.
-- [ ] Edit existing applications.
-- [ ] Delete applications.
-- [ ] Manage company information.
-- [ ] Support different employment types.
-- [ ] Store job titles, descriptions, locations, and salary information.
-- [ ] Implement application status management.
-- [ ] Maintain application status history.
-- [ ] Add optional notes and relevant application information.
-- [ ] Implement application detail pages.
+- [x] Create job applications.
+- [x] View application details.
+- [x] Edit existing applications.
+- [x] Delete applications.
+- [x] Manage company information.
+- [x] Support different employment types.
+- [x] Store job titles, descriptions, locations, and salary information.
+- [x] Implement application status management.
+- [x] Maintain application status history.
+- [x] Add optional notes and relevant application information.
+- [x] Implement application detail pages.
 
 **Initial application stages:**
 
@@ -149,23 +148,22 @@ Planned deliverables:
 
 ### Milestone 4: Dashboard and Application Views
 
-**Status:** Planned
+**Status:** Completed
 
 **Objective:** Give users a clear overview of their job search activities and application progress.
 
 Planned deliverables:
 
-- [ ] Build the main dashboard.
-- [ ] Display application statistics.
-- [ ] Show recent application activity.
-- [ ] Highlight upcoming tasks and next actions.
-- [ ] Implement a Kanban board.
-- [ ] Implement a table/list view.
-- [ ] Support application status changes from available views.
-- [ ] Implement search.
-- [ ] Implement filtering.
-- [ ] Implement sorting.
-- [ ] Add appropriate loading, empty, and error states.
+- [x] Build the main dashboard.
+- [x] Display application statistics and status breakdowns.
+- [x] Show recent applications and recorded next actions.
+- [x] Implement a Kanban board with accessible status changes.
+- [x] Implement a table/list view and view switching.
+- [x] Support application status changes from available views.
+- [x] Implement search.
+- [x] Implement filtering.
+- [x] Implement sorting and pagination.
+- [x] Add appropriate loading, empty, and error states.
 
 **Completion criteria:**
 

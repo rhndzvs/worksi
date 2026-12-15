@@ -33,6 +33,7 @@ export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
 export type WorkArrangement = (typeof WORK_ARRANGEMENTS)[number];
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export type ApplicationSortField = "created_at" | "updated_at" | "date_applied";
+export type ApplicationSortOrder = "asc" | "desc";
 
 export interface Company {
   id: string;
@@ -76,6 +77,7 @@ export interface ApplicationPage {
   total: number;
   page: number;
   page_size: number;
+  status_counts: Record<ApplicationStatus, number>;
 }
 
 export interface ApplicationInput {
@@ -126,4 +128,11 @@ export function workArrangementLabel(arrangement: WorkArrangement): string {
     not_specified: "Not specified",
   };
   return labels[arrangement];
+}
+
+export function formatApplicationDate(value: string): string {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T00:00:00`)
+    : new Date(value);
+  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date);
 }

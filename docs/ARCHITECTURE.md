@@ -324,6 +324,15 @@ GET /api/v1/dashboard
 
 Use consistent response formats, HTTP status codes, pagination, and error handling.
 
+The authenticated dashboard endpoint returns owner-scoped status counts,
+metrics, five recently updated applications, and up to five active applications
+with a non-empty recorded next action. Active includes Saved through Offer;
+Hired, Rejected, Withdrawn, Expired, and Archived are excluded. Interview,
+Offer, and Hired metrics count applications currently in those statuses, not
+separate interview or offer records. The applications list also returns status
+counts computed with the same search and filters as its paginated results, so
+Kanban column totals remain accurate without loading every application.
+
 ## 8. Database Design
 
 Use PostgreSQL as the primary relational database.

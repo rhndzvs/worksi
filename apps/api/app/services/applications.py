@@ -5,8 +5,9 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.sql.elements import ColumnElement
 
-from app.core.application_types import ApplicationSortField
+from app.core.application_types import ApplicationSortField, ApplicationStatus
 from app.models import Application, ApplicationStatusHistory, Company, User
 from app.schemas.applications import ApplicationCreate, ApplicationUpdate
 
@@ -244,6 +245,58 @@ def delete_application(db: Session, application: Application) -> None:
     db.commit()
 
 
+def _application_filters(
+    *,
+    search: str | None,
+    status_filter: str | None,
+    employment_type: str | None,
+    work_arrangement: str | None,
+) -> list[ColumnElement[bool]]:
+    filters: list[ColumnElement[bool]] = []
+    if search:
+        pattern = f"%{search.strip()}%"
+        filters.append(
+            or_(Application.job_title.ilike(pattern), Company.name.ilike(pattern))
+        )
+    if status_filter is not None:
+        filters.append(Application.status == status_filter)
+    if employment_type is not None:
+        filters.append(Application.employment_type == employment_type)
+    if work_arrangement is not None:
+        filters.append(Application.work_arrangement == work_arrangement)
+    return filters
+
+
+def count_applications_by_status(
+    db: Session,
+    user: User,
+    *,
+    search: str | None = None,
+    status_filter: str | None = None,
+    employment_type: str | None = None,
+    work_arrangement: str | None = None,
+) -> dict[str, int]:
+    grouped_counts = db.execute(
+        select(Application.status, func.count(Application.id))
+        .join(Company, Application.company_id == Company.id)
+        .where(
+            Application.user_id == user.id,
+            *_application_filters(
+                search=search,
+                status_filter=status_filter,
+                employment_type=employment_type,
+                work_arrangement=work_arrangement,
+            ),
+        )
+        .group_by(Application.status)
+    ).all()
+    counts = {application_status: count for application_status, count in grouped_counts}
+    return {
+        application_status.value: counts.get(application_status.value, 0)
+        for application_status in ApplicationStatus
+    }
+
+
 def list_applications(
     db: Session,
     user: User,
@@ -262,18 +315,15 @@ def list_applications(
         .options(joinedload(Application.company))
         .join(Company, Application.company_id == Company.id)
         .where(Application.user_id == user.id)
-    )
-    if search:
-        pattern = f"%{search.strip()}%"
-        statement = statement.where(
-            or_(Application.job_title.ilike(pattern), Company.name.ilike(pattern))
+        .where(
+            *_application_filters(
+                search=search,
+                status_filter=status_filter,
+                employment_type=employment_type,
+                work_arrangement=work_arrangement,
+            )
         )
-    if status_filter is not None:
-        statement = statement.where(Application.status == status_filter)
-    if employment_type is not None:
-        statement = statement.where(Application.employment_type == employment_type)
-    if work_arrangement is not None:
-        statement = statement.where(Application.work_arrangement == work_arrangement)
+    )
 
     total = db.scalar(
         select(func.count()).select_from(statement.order_by(None).subquery())
