@@ -62,6 +62,18 @@ export function WorkspaceHeader() {
           </Link>
           <Link
             className="text-sm text-secondary hover:text-foreground"
+            href="/app/documents"
+          >
+            Documents
+          </Link>
+          <Link
+            className="text-sm text-secondary hover:text-foreground"
+            href="/app/data-export"
+          >
+            Data export
+          </Link>
+          <Link
+            className="text-sm text-secondary hover:text-foreground"
             href="/settings"
           >
             Account settings

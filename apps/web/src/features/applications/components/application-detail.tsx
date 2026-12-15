@@ -16,6 +16,7 @@ import {
 } from "../types";
 import { StatusBadge } from "./status-badge";
 import { ApplicationCareerSections } from "../../career/components/application-career-sections";
+import { ApplicationDocumentsSection } from "../../documents/components/application-documents-section";
 
 function displayDate(value: string | null): string {
   if (!value) return "Not set";
@@ -249,6 +250,7 @@ export function ApplicationDetail({ applicationId }: { applicationId: string }) 
       </div>
 
       <ApplicationCareerSections applicationId={applicationId} />
+      <ApplicationDocumentsSection applicationId={applicationId} />
 
       {confirmingDelete && (
         <div

@@ -8,12 +8,11 @@ clear workspace.
 
 ## Development status
 
-**Milestone 5: Career Activity Management is in progress.** Signed-in users can
-review application progress, manage interviews and assessments for each
-application, organize general and application-linked follow-up tasks, and keep
-reusable recruiter contacts. Application pages include an activity timeline,
-and the dashboard highlights task counts and upcoming deadlines. Milestone
-verification and completion are still in progress.
+**Milestone 6: Documents and Data Management is complete.** Signed-in users can
+manage private career documents, reuse them across applications, and export
+their structured career data as CSV or ZIP files. Worksi also supports
+application tracking, interviews, assessments, follow-up tasks, reusable
+contacts, and activity timelines.
 
 ## Technology
 
@@ -80,7 +79,14 @@ docker compose down
 ```
 
 The database uses the named `worksi-postgres-data` volume. To remove that
-development data as well, run `docker compose down --volumes`.
+development data as well, run `docker compose down --volumes`. Private
+documents use the separate `worksi-document-data` volume mounted in the API
+container at `/var/lib/worksi/documents`; both named volumes survive
+`docker compose down` and are removed by `docker compose down --volumes`.
+Back up this document volume separately from the PostgreSQL volume. For a
+host-run API, `DOCUMENT_STORAGE_PATH` defaults to `.local/documents`. The
+`DOCUMENT_MAX_UPLOAD_SIZE_BYTES` setting defaults to 10 MiB and cannot exceed
+100 MiB.
 
 ### Run the frontend
 
@@ -145,10 +151,19 @@ changes. Application pages also support multiple interview rounds and
 assessments, linked tasks, reusable contacts, and an event timeline. Use
 <http://localhost:3000/app/tasks> to manage follow-ups and reminders, or
 <http://localhost:3000/app/contacts> to search and manage reusable contacts.
-Application records, career records, and contacts are private to the signed-in
-account. Removing an application deletes its related interviews, assessments,
-application-linked tasks, timeline events, and contact links; reusable
-contacts and general tasks remain.
+Use <http://localhost:3000/app/documents> to upload private PDF, DOCX, DOC, TXT,
+PNG, JPG, or JPEG career documents, edit their metadata, and download or delete
+them. The default upload limit is 10 MiB. Documents can be reused across
+applications; removing an association does not delete the file. The
+<http://localhost:3000/app/data-export> page exports applications, companies,
+interviews, assessments, tasks, contacts, application status history, and
+application-contact associations. A single dataset downloads as UTF-8 CSV;
+multiple datasets download as a ZIP of separate CSV files. Uploaded document
+bytes are not included in exports. Application records, career records,
+contacts, and documents are private to the signed-in account. Removing an
+application deletes its related interviews, assessments, application-linked
+tasks, timeline events, and contact/document links; reusable contacts,
+documents, and general tasks remain.
 
 The API uses a database-backed revocable session with an HttpOnly cookie. A
 session expires after seven days by default. The API returns a CSRF token in

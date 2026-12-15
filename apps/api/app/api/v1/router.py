@@ -6,6 +6,7 @@ from app.api.v1.endpoints import (
     career,
     companies,
     dashboard,
+    documents,
     health,
     users,
 )
@@ -38,3 +39,14 @@ api_router.include_router(
 )
 api_router.include_router(career.task_router, prefix="/tasks", tags=["tasks"])
 api_router.include_router(career.contact_router, prefix="/contacts", tags=["contacts"])
+api_router.include_router(
+    documents.document_router,
+    prefix="/documents",
+    tags=["documents"],
+)
+api_router.include_router(
+    documents.application_document_router,
+    prefix="/applications",
+    tags=["documents"],
+)
+api_router.include_router(documents.export_router, prefix="/exports", tags=["exports"])

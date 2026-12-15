@@ -25,11 +25,15 @@ services:
       - .env
     environment:
       DATABASE_HOST: db
+      DOCUMENT_STORAGE_PATH: ${DOCUMENT_STORAGE_CONTAINER_PATH:-/var/lib/worksi/documents}
     ports:
       - "8000:8000"
+    volumes:
+      - worksi-document-data:${DOCUMENT_STORAGE_CONTAINER_PATH:-/var/lib/worksi/documents}
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   worksi-postgres-data:
+  worksi-document-data:

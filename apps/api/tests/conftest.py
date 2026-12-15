@@ -50,16 +50,23 @@ def db_session():
 
 
 @pytest.fixture
-async def client(db_session, anyio_backend):
+async def client(db_session, anyio_backend, tmp_path):
     import httpx
 
     from app.db.session import get_db
     from app.main import app
+    from app.services.document_storage import (
+        LocalFilesystemStorage,
+        get_document_storage,
+    )
 
     def override_get_db():
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_document_storage] = lambda: LocalFilesystemStorage(
+        tmp_path / "private-documents"
+    )
     try:
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),

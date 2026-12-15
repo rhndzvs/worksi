@@ -50,8 +50,14 @@ export async function apiRequest<T>(
   options: ApiOptions = {},
 ): Promise<ApiResult<T>> {
   const headers = new Headers({ Accept: "application/json" });
+  let body: BodyInit | undefined;
   if (options.body !== undefined) {
-    headers.set("Content-Type", "application/json");
+    if (typeof FormData !== "undefined" && options.body instanceof FormData) {
+      body = options.body;
+    } else {
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify(options.body);
+    }
   }
   if (options.csrfToken) {
     headers.set("X-CSRF-Token", options.csrfToken);
@@ -64,7 +70,7 @@ export async function apiRequest<T>(
       credentials: "include",
       cache: "no-store",
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body,
     });
   } catch (error) {
     if (error instanceof TypeError) {
@@ -97,4 +103,64 @@ export async function apiRequest<T>(
     data: payload as T,
     csrfToken: response.headers.get("X-CSRF-Token"),
   };
+}
+
+export async function apiDownload(
+  path: string,
+  options: ApiOptions = {},
+): Promise<Blob> {
+  const headers = new Headers({ Accept: "*/*" });
+  let body: BodyInit | undefined;
+  if (options.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(options.body);
+  }
+  if (options.csrfToken) {
+    headers.set("X-CSRF-Token", options.csrfToken);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/v1${path}`, {
+      method: options.method ?? "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers,
+      body,
+    });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new ApiError(
+        "Unable to reach Worksi. Check your connection and try again.",
+        0,
+      );
+    }
+    throw error;
+  }
+
+  if (!response.ok) {
+    const responseText = await response.text();
+    let payload: unknown;
+    try {
+      payload = responseText ? JSON.parse(responseText) : undefined;
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        throw new ApiError("The server returned an invalid response.", response.status);
+      }
+      throw error;
+    }
+    throw new ApiError(errorMessage(payload), response.status);
+  }
+  return response.blob();
+}
+
+export function saveDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

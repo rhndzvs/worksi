@@ -199,26 +199,31 @@ Planned deliverables:
 
 ### Milestone 6: Documents and Data Management
 
-**Status:** Planned
+**Status:** Completed
 
 **Objective:** Allow users to organize application-related documents and export their information.
 
 Planned deliverables:
 
-- [ ] Private document uploads.
-- [ ] Resume and cover letter management.
-- [ ] Associate documents with applications.
-- [ ] Document metadata management.
-- [ ] Secure document access.
-- [ ] Document deletion.
-- [ ] CSV export for application records.
+- [x] Private document uploads for supported career document formats.
+- [x] Organize documents by category and edit their metadata.
+- [x] Associate and reuse documents across applications.
+- [x] Secure authenticated download and document deletion.
+- [x] Export all supported career datasets as CSV or ZIP.
+
+Documents are stored in the separate persistent `worksi-document-data` Docker
+volume, with metadata in PostgreSQL. Exports are owner-scoped and include
+applications, companies, interviews, assessments, tasks, contacts, application
+status history, and application-contact associations. The API and browser
+flows, container-recreation persistence, migration, frontend build, and
+automated tests have been verified.
 
 **Completion criteria:**
 
-- Users can securely upload and manage their documents.
-- Documents remain private to their owners.
-- Document associations work correctly.
-- Users can export their application data.
+- [x] Users can securely upload and manage their documents.
+- [x] Documents remain private to their owners.
+- [x] Document associations work correctly.
+- [x] Users can export their application data.
 
 ### Milestone 7: Quality and Release Preparation
 

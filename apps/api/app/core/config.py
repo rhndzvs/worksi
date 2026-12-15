@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = Field(default=604800, ge=300, le=2592000)
     session_cookie_secure: bool = False
     session_cookie_same_site: Literal["lax", "strict", "none"] = "lax"
+    document_storage_path: Path = Path(".local/documents")
+    document_max_upload_size_bytes: int = Field(
+        default=10 * 1024 * 1024,
+        gt=0,
+        le=100 * 1024 * 1024,
+    )
 
     @field_validator("cors_origins")
     @classmethod
@@ -57,6 +63,12 @@ class Settings(BaseSettings):
         if self.session_cookie_same_site == "none" and not self.session_cookie_secure:
             raise ValueError("SameSite=None requires secure session cookies")
         return self
+
+    @property
+    def resolved_document_storage_path(self) -> Path:
+        if self.document_storage_path.is_absolute():
+            return self.document_storage_path
+        return Path(__file__).resolve().parents[4] / self.document_storage_path
 
     @property
     def database_url(self) -> URL:
