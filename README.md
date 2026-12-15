@@ -8,9 +8,9 @@ clear workspace.
 
 ## Development status
 
-Worksi is in **Milestone 1: Project Foundation**. The initial web page introduces
-the product, and the API and local database development environment are being
-established. Job-search workflows are not implemented yet.
+Worksi is in **Milestone 2: Authentication and User Management**. Users can
+create an account, sign in, manage their profile, and change their password.
+Job application workflows are not implemented yet.
 
 ## Technology
 
@@ -43,6 +43,20 @@ cp .env.example .env
 Review `.env` and set a local-only `DATABASE_PASSWORD`. The optional
 `DATABASE_EXPOSED_PORT` changes the database port published on your computer;
 the API-to-database port remains `5432`. Do not commit `.env`.
+
+The frontend also needs the API URL for both browser requests and server-side
+session checks. In `apps/web`, create `.env.local` with:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+API_BASE_URL=http://localhost:8000
+```
+
+In production, set `APP_ENV=production` and `SESSION_COOKIE_SECURE=true`. Keep
+`CORS_ORIGINS` set to the exact trusted frontend origin. The default
+`SESSION_COOKIE_SAME_SITE=lax` is suitable when the frontend and API are on the
+same site. Cross-site deployments require HTTPS and
+`SESSION_COOKIE_SAME_SITE=none`.
 
 ### Start PostgreSQL and the API with Docker Compose
 
@@ -110,14 +124,23 @@ uvicorn app.main:app --reload
 The health endpoint is <http://localhost:8000/api/v1/health>; interactive API
 documentation is available at <http://localhost:8000/docs>.
 
-With PostgreSQL running, run database migrations from `apps/api` after the API
-dependencies are installed:
+With PostgreSQL running, apply the account and session migrations from
+`apps/api`:
 
 ```sh
 python -m alembic upgrade head
 ```
 
-No business tables or migrations have been added yet.
+Create an account at <http://localhost:3000/register>, sign in at
+<http://localhost:3000/login>, and manage your account at
+<http://localhost:3000/settings>. The `/app` route is a protected placeholder;
+job application features are deferred to later milestones.
+
+The API uses a database-backed revocable session with an HttpOnly cookie. A
+session expires after seven days by default. The API returns a CSRF token in
+the `X-CSRF-Token` response header; the frontend keeps it in memory and sends
+it on authenticated state-changing requests. No session token is stored in
+browser storage.
 
 ## Tests and checks
 

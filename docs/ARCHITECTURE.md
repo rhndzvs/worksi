@@ -373,6 +373,28 @@ Security requirements:
 
 Security decisions must be reviewed before production deployment.
 
+### Session implementation
+
+The API stores users in `users` and revocable browser sessions in
+`user_sessions`. The browser receives a cryptographically random session token
+in an HttpOnly cookie; only its SHA-256 digest is stored in the database.
+Sessions have a configurable expiration and are revoked when the user signs
+out. Password changes revoke the user's other sessions and retain the current
+session.
+
+Each session also has a random CSRF token stored with that server-side session.
+The API returns it in the `X-CSRF-Token` response header and requires it, along
+with an explicitly allowed `Origin`, on authenticated mutations. The frontend
+keeps this token in memory only. CORS allows credentials for configured,
+explicit frontend origins and exposes the CSRF response header.
+
+Set `SESSION_COOKIE_SECURE=true` in production. The default `SameSite=Lax`
+expects the frontend and API to share a site. Cross-site deployments must use
+HTTPS, set `SESSION_COOKIE_SAME_SITE=none`, and configure an exact
+`CORS_ORIGINS` allowlist. Authentication is verified against the API on
+protected page requests; frontend route guards are not a substitute for backend
+authentication and authorization.
+
 ## 10. File Storage
 
 Document uploads will be introduced after the initial MVP.

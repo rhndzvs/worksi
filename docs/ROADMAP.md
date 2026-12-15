@@ -70,22 +70,29 @@ first run on a push or pull request.
 
 ### Milestone 2: Authentication and User Management
 
-**Status:** Planned
+**Status:** In Progress
 
 **Objective:** Implement secure user authentication and account management.
 
 Planned deliverables:
 
-- [ ] User registration.
-- [ ] User login and logout.
-- [ ] Secure session management.
-- [ ] Password hashing using Argon2id.
-- [ ] Secure HttpOnly cookie-based authentication.
-- [ ] CSRF protection for cookie-authenticated mutations.
-- [ ] Protected application routes.
-- [ ] Authentication state handling on the frontend.
-- [ ] User-specific data access and ownership checks.
-- [ ] Appropriate authentication tests.
+- [x] User registration.
+- [x] User login and logout.
+- [x] Secure, revocable server-side session management.
+- [x] Password hashing using Argon2id.
+- [x] Secure HttpOnly cookie-based authentication.
+- [x] CSRF protection for cookie-authenticated mutations.
+- [x] Protected application routes.
+- [x] Authentication state handling on the frontend.
+- [x] User-specific account access through the authenticated user identity.
+- [x] Backend and frontend authentication tests.
+- [ ] Verify PostgreSQL migrations and end-to-end frontend/API authentication.
+
+The account flows and automated checks pass with SQLite-backed API tests and
+offline Alembic SQL generation. The PostgreSQL migration and live frontend/API
+integration still need verification; Docker Engine is unavailable in the
+current environment. Job-application ownership checks are deferred until those
+user-owned resources are introduced in a later milestone.
 
 **Completion criteria:**
 

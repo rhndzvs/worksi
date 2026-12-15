@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ListChecks,
 } from "lucide-react";
+import Link from "next/link";
 
 const principles = [
   {
@@ -40,9 +41,20 @@ export default function HomePage() {
           </span>
           <span className="text-base font-semibold tracking-tight">worksi</span>
         </a>
-        <span className="rounded-full border border-border bg-subtle px-3 py-1.5 text-xs font-medium text-secondary">
-          Early development
-        </span>
+        <nav aria-label="Account" className="flex items-center gap-4">
+          <Link
+            className="text-sm font-medium text-secondary hover:text-foreground"
+            href="/login"
+          >
+            Sign in
+          </Link>
+          <Link
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+            href="/register"
+          >
+            Create account
+          </Link>
+        </nav>
       </header>
 
       <section

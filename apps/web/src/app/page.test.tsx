@@ -11,7 +11,7 @@ describe("Worksi home page", () => {
         name: "A little more clarity in your job search.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Early development")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Account" })).toBeInTheDocument();
     expect(
       screen.getByText("The product is in development; workflows are not available yet."),
     ).toBeInTheDocument();
@@ -20,5 +20,12 @@ describe("Worksi home page", () => {
         name: "Built around the things that matter.",
       }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    expect(
+      screen.getByRole("link", { name: "Create account" }),
+    ).toHaveAttribute("href", "/register");
   });
 });

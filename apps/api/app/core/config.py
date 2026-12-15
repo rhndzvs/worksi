@@ -1,8 +1,10 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -30,6 +32,32 @@ class Settings(BaseSettings):
     database_name: str = "worksi"
     database_user: str = "worksi"
     database_password: SecretStr = SecretStr("")
+    app_env: Literal["development", "production", "test"] = "development"
+    cors_origins: list[str] = ["http://localhost:3000"]
+    session_ttl_seconds: int = Field(default=604800, ge=300, le=2592000)
+    session_cookie_secure: bool = False
+    session_cookie_same_site: Literal["lax", "strict", "none"] = "lax"
+
+    @field_validator("cors_origins")
+    @classmethod
+    def validate_cors_origins(cls, origins: list[str]) -> list[str]:
+        normalized = [origin.rstrip("/") for origin in origins]
+        if not normalized or any(
+            origin == "*"
+            or urlsplit(origin).scheme not in {"http", "https"}
+            or not urlsplit(origin).netloc
+            for origin in normalized
+        ):
+            raise ValueError("CORS origins must be explicit HTTP(S) origins")
+        return normalized
+
+    @model_validator(mode="after")
+    def validate_cookie_settings(self) -> "Settings":
+        if self.app_env == "production" and not self.session_cookie_secure:
+            raise ValueError("Session cookies must be secure in production")
+        if self.session_cookie_same_site == "none" and not self.session_cookie_secure:
+            raise ValueError("SameSite=None requires secure session cookies")
+        return self
 
     @property
     def database_url(self) -> URL:
