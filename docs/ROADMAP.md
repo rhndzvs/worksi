@@ -227,24 +227,30 @@ automated tests have been verified.
 
 ### Milestone 7: Quality and Release Preparation
 
-**Status:** Planned
+**Status:** In Progress
 
 **Objective:** Prepare Worksi for a stable public release.
 
 Planned deliverables:
 
-- [ ] Review application security.
-- [ ] Review authentication and authorization.
-- [ ] Review database ownership and access controls.
-- [ ] Improve test coverage.
-- [ ] Perform frontend and backend integration testing.
-- [ ] Review accessibility.
-- [ ] Improve error handling and validation.
-- [ ] Review performance.
-- [ ] Finalize documentation.
-- [ ] Prepare deployment configuration.
-- [ ] Establish backup and recovery considerations.
-- [ ] Prepare the initial release.
+- [x] Review application security.
+- [x] Review authentication and authorization.
+- [x] Review database ownership and access controls.
+- [x] Improve test coverage.
+- [x] Perform browser-driven frontend and backend integration testing locally.
+- [x] Review accessibility.
+- [x] Improve error handling and validation.
+- [x] Review performance.
+- [x] Finalize documentation.
+- [x] Prepare deployment configuration.
+- [x] Establish backup and recovery considerations.
+- [ ] Verify GitHub Actions run history and prepare the initial release.
+
+Security headers, browser-driven release smoke testing, migration-backed Docker startup, API container health checks,
+frontend dependency installation, TypeScript checking, Ruff formatting,
+backend dependency auditing, and PostgreSQL migration CI setup have been
+locally implemented or verified. Browser-driven full-stack flows and the actual
+GitHub Actions run history remain external verification items.
 
 **Completion criteria:**
 

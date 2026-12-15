@@ -14,8 +14,13 @@ scope and technical decisions in `docs/PRD.md`, `docs/ARCHITECTURE.md`,
 ## Development
 
 Follow the setup steps in [README.md](./README.md). Run the frontend lint,
-test, and production build checks for web changes. Run Pytest and Ruff for API
-changes. Update relevant documentation and tests with behavior changes.
+typecheck, test, and production build checks for web changes. Run Pytest and
+Ruff lint/format checks for API changes. Run dependency audits when dependency
+changes are involved. Update relevant documentation and tests with behavior
+changes.
+
+When a change affects browser workflows, also run `npm run test:e2e` from
+`apps/web` and keep the local API and database running.
 
 Keep pull requests focused and describe the motivation, the changes, and the
 checks you ran. Do not include unrelated formatting or generated files.

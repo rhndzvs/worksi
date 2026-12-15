@@ -567,9 +567,7 @@ def _validate_company(
     )
 
 
-def _new_contact(
-    db: Session, user: User, payload: ContactCreate
-) -> Contact | None:
+def _new_contact(db: Session, user: User, payload: ContactCreate) -> Contact | None:
     data = payload.model_dump()
     company_id = data.pop("company_id")
     company = _validate_company(db, user, company_id)

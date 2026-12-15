@@ -8,11 +8,14 @@ clear workspace.
 
 ## Development status
 
-**Milestone 6: Documents and Data Management is complete.** Signed-in users can
+**Milestone 7: Quality and Release Preparation is in progress.** Signed-in users can
 manage private career documents, reuse them across applications, and export
 their structured career data as CSV or ZIP files. Worksi also supports
 application tracking, interviews, assessments, follow-up tasks, reusable
 contacts, and activity timelines.
+Local quality checks, container startup, migrations, and API health checks are
+verified. Browser-driven full-stack testing and GitHub Actions run history
+remain to be verified externally.
 
 ## Technology
 
@@ -179,11 +182,70 @@ From `apps/api`, activate its virtual environment and run:
 ```sh
 pytest
 ruff check .
+ruff format --check .
 ```
+
+The frontend also has an explicit `npm run typecheck` check. The API package
+includes `pip-audit` for dependency vulnerability checks.
+
+Browser end-to-end smoke tests use Playwright. After a fresh setup, install
+the Chromium browser once from `apps/web`:
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright suite uses disposable accounts and should be run only against a
+local frontend and API. It creates and removes a verification application and
+document but does not remove user accounts, so test accounts should be removed
+from the local database after the run.
 
 The API health tests use mocked database checks and do not require a live
 database. Docker Compose provides the integration environment for manually
 checking database connectivity.
+
+## Backup and recovery
+
+Worksi has two separate persistent data stores:
+
+- PostgreSQL contains users, applications, career records, document metadata,
+  session state, and export source data.
+- The `worksi-document-data` named Docker volume contains private uploaded
+  document bytes outside PostgreSQL.
+
+Create and test PostgreSQL backups regularly while the database container is
+running, for example:
+
+```sh
+docker compose exec -T db pg_dump -U worksi -d worksi -Fc \
+  > worksi-postgres-backup.dump
+```
+
+Back up private document storage separately. A volume backup can be prepared
+with a temporary container, for example:
+
+```sh
+docker run --rm \
+  -v worksi_worksi-document-data:/data \
+  -v "${PWD}:/backup" \
+  alpine tar czf /backup/worksi-documents-backup.tar.gz -C /data .
+```
+
+Replace `worksi_worksi-document-data` with the exact document-volume name
+reported by `docker volume ls` when needed.
+
+For recovery:
+
+1. Start PostgreSQL, restore the database dump into a compatible PostgreSQL
+   database, and confirm the Alembic revision.
+2. Restore the document archive into the document-data volume.
+3. Start the API and verify the health endpoint and a private document download.
+
+Preserve consistency between the database and document backup windows. A
+database restore must include metadata that matches the restored document
+bytes; restore both together whenever possible. Document and PostgreSQL backups
+should be encrypted in storage and access-controlled.
 
 ## License
 

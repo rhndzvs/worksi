@@ -590,10 +590,14 @@ Use GitHub Actions to run automated checks on pull requests and pushes.
 Initial checks:
 
 - Frontend linting.
+- Frontend TypeScript checking.
 - Frontend tests.
+- Frontend dependency audit.
 - Frontend production build.
+- Backend dependency audit.
 - Backend tests.
 - Backend code-quality checks.
+- PostgreSQL-backed Alembic upgrade validation.
 
 Do not merge changes that fail required checks.
 

@@ -16,6 +16,8 @@ async def test_health_reports_api_and_database_available(monkeypatch) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"api": "available", "database": "available"}
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
 
 
 @pytest.mark.anyio
