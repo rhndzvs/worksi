@@ -297,8 +297,9 @@ POST   /api/v1/applications
 GET    /api/v1/applications/{id}
 PATCH  /api/v1/applications/{id}
 DELETE /api/v1/applications/{id}
-POST   /api/v1/applications/{id}/status
 GET    /api/v1/applications/{id}/history
+GET    /api/v1/companies
+POST   /api/v1/companies
 ```
 
 ### Interviews
@@ -353,6 +354,17 @@ Initial entities:
 - Avoid deleting reusable contacts or documents when deleting an application.
 
 Companies can initially be user-owned records. Shared global company records can be considered later if there is a clear product need.
+
+Application companies are owned by the authenticated user and deduplicated by
+their normalized name within that account. Applications carry both the owner
+and company identifiers; a composite foreign key ensures an application can
+only reference a company owned by that same user. The API does not accept a
+client-supplied owner ID.
+
+Application status history is inserted in the same database transaction as
+application creation and status updates. Updating an application without
+changing its status does not add a history row. History is exposed read-only
+through the API; deleting an application cascades to its own history records.
 
 ## 9. Authentication and Security
 

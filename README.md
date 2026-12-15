@@ -8,9 +8,10 @@ clear workspace.
 
 ## Development status
 
-Worksi is in **Milestone 2: Authentication and User Management**. Users can
-create an account, sign in, manage their profile, and change their password.
-Job application workflows are not implemented yet.
+Worksi is in **Milestone 3: Job Application Management**. Users can create an
+account, sign in, manage their profile, and maintain a private list of job
+applications with status history. Kanban, analytics, interviews, and follow-up
+tasks are not implemented yet.
 
 ## Technology
 
@@ -124,7 +125,7 @@ uvicorn app.main:app --reload
 The health endpoint is <http://localhost:8000/api/v1/health>; interactive API
 documentation is available at <http://localhost:8000/docs>.
 
-With PostgreSQL running, apply the account and session migrations from
+With PostgreSQL running, apply the account and application migrations from
 `apps/api`:
 
 ```sh
@@ -133,8 +134,11 @@ python -m alembic upgrade head
 
 Create an account at <http://localhost:3000/register>, sign in at
 <http://localhost:3000/login>, and manage your account at
-<http://localhost:3000/settings>. The `/app` route is a protected placeholder;
-job application features are deferred to later milestones.
+<http://localhost:3000/settings>. After signing in, use
+<http://localhost:3000/app/applications> to add and manage opportunities. Each
+application includes its company and role details, current status, and a
+read-only history of status changes. Application records and companies are
+private to the signed-in account.
 
 The API uses a database-backed revocable session with an HttpOnly cookie. A
 session expires after seven days by default. The API returns a CSRF token in

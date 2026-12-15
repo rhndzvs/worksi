@@ -61,7 +61,9 @@ function AuthStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const isProtectedPath =
-      pathname === "/app" || pathname.startsWith("/settings");
+      pathname === "/app" ||
+      pathname.startsWith("/app/") ||
+      pathname.startsWith("/settings");
     if (!sessionQuery.isLoading && !user && isProtectedPath) {
       const next = encodeURIComponent(pathname);
       router.replace(`/login?next=${next}`);

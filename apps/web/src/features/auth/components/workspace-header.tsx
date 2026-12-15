@@ -35,6 +35,12 @@ export function WorkspaceHeader() {
         <nav aria-label="Account navigation" className="flex items-center gap-4">
           <Link
             className="text-sm text-secondary hover:text-foreground"
+            href="/app/applications"
+          >
+            Applications
+          </Link>
+          <Link
+            className="text-sm text-secondary hover:text-foreground"
             href="/settings"
           >
             Account settings
