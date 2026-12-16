@@ -256,7 +256,18 @@ Rules:
 - Body scroll is locked while the drawer is open.
 - The top bar keeps the section label, account name when there is room, and the `Sign out` control usable at tablet and mobile widths.
 
-## 8. Icons
+## 8. Dashboard
+
+The dashboard (`/app`) is the workspace overview for a signed-in user. It composes `PageContainer width="wide"`, `PageHeader`, `EmptyState`, `Card`, `Badge`/`StatusBadge`, and feature components in `src/features/dashboard/components/` from the single `/api/v1/dashboard` response.
+
+- **Statistics:** one bordered white panel of five compact metric items (Total applications, Active applications, Interviews, Offers, Hired) with short definitions and a note explaining which statuses count as active. Active applications are Saved, Applied, Screening, Interview, Assessment, and Offer; Hired, Rejected, Withdrawn, Expired, and Archived are excluded. Interviews, Offers, and Hired count applications currently in those statuses, not separate records.
+- **Upcoming activities:** reminders are grouped as Overdue, Due today, and Upcoming (tasks, interviews, and assessments merged by date). A task due earlier today appears only under Overdue. When an API count exceeds the returned preview (up to five items per list), show a note stating how many are displayed. Task rows link to Tasks; interviews and assessments link to their application.
+- **Next actions:** active applications with a recorded next action, linked to the application detail.
+- **Recent applications:** the most recently updated applications with status, last updated date, and next action when present.
+- **Applications by status:** a proportional distribution bar paired with a text list grouped as Active pipeline, Hired, and Closed or archived. Only non-zero statuses are listed, and status is never communicated by color alone.
+- **Empty and error states:** an account with no applications gets a single guided onboarding `EmptyState` (standalone reminders stay visible). Each section without data shows its own helpful `EmptyState` with a relevant action. Loading and retryable error states remain explicit.
+
+## 9. Icons
 
 Use **Lucide React** for interface icons.
 
@@ -271,7 +282,7 @@ Guidelines:
 
 Icons should support recognition and usability, not add decoration.
 
-## 9. Interaction and Feedback
+## 10. Interaction and Feedback
 
 Every interactive element should provide clear feedback.
 
@@ -295,7 +306,7 @@ Every interactive element should provide clear feedback.
 - Make empty states helpful by suggesting the next action.
 - Use `role="status"` for loading/success updates and `role="alert"` for errors where appropriate.
 
-## 10. Responsive Design
+## 11. Responsive Design
 
 Worksi should be designed desktop-first while remaining fully usable on smaller screens.
 
@@ -318,7 +329,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Simplified tables or alternative layouts.
 - Forms that fit smaller screens without horizontal page overflow.
 
-## 11. Accessibility
+## 12. Accessibility
 
 - Maintain sufficient color contrast.
 - Use semantic HTML elements and landmarks (`header`, `nav`, `main`).
@@ -330,7 +341,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Respect `prefers-reduced-motion`.
 - Provide a skip link to the main content area.
 
-## 12. Design Implementation Rules
+## 13. Design Implementation Rules
 
 - Define reusable design tokens for colors, typography, spacing, and radii.
 - Use shared UI components instead of duplicating styles.
@@ -341,7 +352,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Do not introduce unnecessary dependencies.
 - Do not introduce dark mode until the light-mode experience is complete and consistent.
 
-## 13. Design Goal
+## 14. Design Goal
 
 Worksi should feel like a focused workspace where users can manage their career opportunities without unnecessary distractions.
 
