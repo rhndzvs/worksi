@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { ApiError, apiRequest } from "../../auth/lib/api";
 import { useAuth } from "../../auth/components/auth-provider";
 import {
@@ -14,6 +20,7 @@ import {
   EMPLOYMENT_TYPES,
   WORK_ARRANGEMENTS,
   employmentLabel,
+  formatApplicationDate,
   statusLabel,
   workArrangementLabel,
   type Application,
@@ -107,9 +114,6 @@ const FORM_FIELDS = [
   "notes",
 ] as const;
 
-const INPUT_CLASS =
-  "min-h-11 w-full rounded-md border border-border bg-white px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
-
 function applicationToFormValues(application: Application): FormValues {
   return {
     company_name: application.company.name,
@@ -150,6 +154,20 @@ function toApplicationInput(values: FormValues): ApplicationInput {
   };
 }
 
+function fieldA11y(id: string, error?: string, hasDescription = false) {
+  const describedBy = [
+    hasDescription ? `${id}-description` : null,
+    error ? `${id}-error` : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    id,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": describedBy || undefined,
+  };
+}
+
 export function ApplicationForm({ applicationId }: { applicationId?: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -172,6 +190,7 @@ export function ApplicationForm({ applicationId }: { applicationId?: string }) {
     handleSubmit,
     reset,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm<FormValues>({ defaultValues: EMPTY_VALUES });
 
@@ -187,9 +206,7 @@ export function ApplicationForm({ applicationId }: { applicationId?: string }) {
         throw new ApiError("Your session has expired. Please sign in again.", 401);
       }
       return apiRequest<Application>(
-        editing
-          ? `/applications/${applicationId}`
-          : "/applications",
+        editing ? `/applications/${applicationId}` : "/applications",
         {
           method: editing ? "PATCH" : "POST",
           body: toApplicationInput(values),
@@ -216,6 +233,7 @@ export function ApplicationForm({ applicationId }: { applicationId?: string }) {
 
   function submit(values: FormValues) {
     setFormError(null);
+    clearErrors();
     const parsed = formSchema.safeParse(values);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
@@ -238,149 +256,329 @@ export function ApplicationForm({ applicationId }: { applicationId?: string }) {
   }
 
   if (editing && applicationQuery.isLoading) {
-    return <p role="status">Loading application...</p>;
+    return (
+      <div
+        className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-12"
+        role="status"
+      >
+        <Loader2
+          aria-hidden="true"
+          className="size-4 animate-spin text-secondary"
+        />
+        <p className="text-sm text-secondary">Loading application...</p>
+      </div>
+    );
   }
   if (editing && (applicationQuery.isError || !applicationQuery.data)) {
     return (
-      <p className="text-sm text-error" role="alert">
-        Unable to load this application.
-      </p>
+      <div
+        className="rounded-xl border border-border bg-white px-6 py-10 text-center"
+        role="alert"
+      >
+        <h2 className="text-base font-semibold text-foreground">
+          Unable to load this application.
+        </h2>
+        <p className="mt-1.5 text-sm leading-6 text-secondary">
+          Please check your connection and try again.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button
+            loading={applicationQuery.isFetching}
+            onClick={() => {
+              void applicationQuery.refetch();
+            }}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Try again
+          </Button>
+          <Link
+            className={buttonVariants({ size: "sm", variant: "outline" })}
+            href="/app/applications"
+          >
+            Back to applications
+          </Link>
+        </div>
+      </div>
     );
   }
 
-  return (
-    <form className="space-y-8" noValidate onSubmit={handleSubmit(submit)}>
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Company and role</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField error={errors.company_name?.message} label="Company name">
-            <input {...register("company_name")} className={INPUT_CLASS} />
-          </FormField>
-          <FormField error={errors.job_title?.message} label="Job title">
-            <input {...register("job_title")} className={INPUT_CLASS} />
-          </FormField>
-          <FormField
-            error={errors.employment_type?.message}
-            label="Employment type"
-          >
-            <select {...register("employment_type")} className={INPUT_CLASS}>
-              {EMPLOYMENT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {employmentLabel(type)}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <FormField
-            error={errors.work_arrangement?.message}
-            label="Work arrangement"
-          >
-            <select {...register("work_arrangement")} className={INPUT_CLASS}>
-              {WORK_ARRANGEMENTS.map((arrangement) => (
-                <option key={arrangement} value={arrangement}>
-                  {workArrangementLabel(arrangement)}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <FormField error={errors.company_website?.message} label="Company website">
-            <input
-              {...register("company_website")}
-              className={INPUT_CLASS}
-              placeholder="https://example.com"
-              type="url"
-            />
-          </FormField>
-          <FormField label="Company location">
-            <input {...register("company_location")} className={INPUT_CLASS} />
-          </FormField>
-          <FormField label="Job location">
-            <input {...register("job_location")} className={INPUT_CLASS} />
-          </FormField>
-          <FormField error={errors.job_posting_url?.message} label="Job posting URL">
-            <input
-              {...register("job_posting_url")}
-              className={INPUT_CLASS}
-              placeholder="https://example.com/job"
-              type="url"
-            />
-          </FormField>
-        </div>
-      </section>
+  const dateAppliedDescription = `${
+    editing && applicationQuery.data
+      ? `Saved on ${formatApplicationDate(applicationQuery.data.date_saved)}. `
+      : ""
+  }When you submitted this application. Leave blank if you have not applied yet.`;
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Application details</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField error={errors.status?.message} label="Status">
-            <select {...register("status")} className={INPUT_CLASS}>
-              {APPLICATION_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {statusLabel(status)}
-                </option>
-              ))}
-            </select>
-          </FormField>
-          <FormField label="Date applied">
-            <input
-              {...register("date_applied")}
-              className={INPUT_CLASS}
-              type="date"
-            />
-          </FormField>
-          <FormField error={errors.salary_min?.message} label="Minimum salary">
-            <input
-              {...register("salary_min")}
-              className={INPUT_CLASS}
-              inputMode="decimal"
-              type="text"
-            />
-          </FormField>
-          <FormField error={errors.salary_max?.message} label="Maximum salary">
-            <input
-              {...register("salary_max")}
-              className={INPUT_CLASS}
-              inputMode="decimal"
-              type="text"
-            />
-          </FormField>
-          <FormField
-            error={errors.salary_currency?.message}
-            label="Salary currency"
-          >
-            <input
-              {...register("salary_currency")}
-              className={INPUT_CLASS}
-              maxLength={3}
-            />
-          </FormField>
-          <FormField label="Next action">
-            <input {...register("next_action")} className={INPUT_CLASS} />
-          </FormField>
-        </div>
-        <FormField label="Notes">
-          <textarea
-            {...register("notes")}
-            className={`${INPUT_CLASS} min-h-28`}
-            rows={4}
-          />
-        </FormField>
-      </section>
+  return (
+    <form className="space-y-6" noValidate onSubmit={handleSubmit(submit)}>
+      <Card className="divide-y divide-border overflow-hidden">
+        <FormSection
+          description="The organization and where it is based."
+          id="company-section-heading"
+          title="Company"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              error={errors.company_name?.message}
+              id="company_name"
+              label="Company name"
+            >
+              <Input
+                {...register("company_name")}
+                {...fieldA11y("company_name", errors.company_name?.message)}
+                autoComplete="organization"
+              />
+            </FormField>
+            <FormField
+              error={errors.company_website?.message}
+              id="company_website"
+              label="Company website"
+            >
+              <Input
+                {...register("company_website")}
+                {...fieldA11y(
+                  "company_website",
+                  errors.company_website?.message,
+                )}
+                placeholder="https://example.com"
+                type="url"
+              />
+            </FormField>
+            <FormField
+              error={errors.company_location?.message}
+              id="company_location"
+              label="Company location"
+            >
+              <Input
+                {...register("company_location")}
+                {...fieldA11y(
+                  "company_location",
+                  errors.company_location?.message,
+                )}
+                placeholder="e.g. Seattle, WA"
+              />
+            </FormField>
+          </div>
+        </FormSection>
+
+        <FormSection
+          description="The position and how the work is arranged."
+          id="role-section-heading"
+          title="Role"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              error={errors.job_title?.message}
+              id="job_title"
+              label="Job title"
+            >
+              <Input
+                {...register("job_title")}
+                {...fieldA11y("job_title", errors.job_title?.message)}
+                autoComplete="organization-title"
+              />
+            </FormField>
+            <FormField
+              error={errors.employment_type?.message}
+              id="employment_type"
+              label="Employment type"
+            >
+              <Select
+                {...register("employment_type")}
+                {...fieldA11y(
+                  "employment_type",
+                  errors.employment_type?.message,
+                )}
+              >
+                {EMPLOYMENT_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {employmentLabel(type)}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField
+              error={errors.work_arrangement?.message}
+              id="work_arrangement"
+              label="Work arrangement"
+            >
+              <Select
+                {...register("work_arrangement")}
+                {...fieldA11y(
+                  "work_arrangement",
+                  errors.work_arrangement?.message,
+                )}
+              >
+                {WORK_ARRANGEMENTS.map((arrangement) => (
+                  <option key={arrangement} value={arrangement}>
+                    {workArrangementLabel(arrangement)}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField
+              error={errors.job_location?.message}
+              id="job_location"
+              label="Job location"
+            >
+              <Input
+                {...register("job_location")}
+                {...fieldA11y("job_location", errors.job_location?.message)}
+                placeholder="e.g. Remote or New York, NY"
+              />
+            </FormField>
+            <FormField
+              className="sm:col-span-2"
+              error={errors.job_posting_url?.message}
+              id="job_posting_url"
+              label="Job posting URL"
+            >
+              <Input
+                {...register("job_posting_url")}
+                {...fieldA11y(
+                  "job_posting_url",
+                  errors.job_posting_url?.message,
+                )}
+                placeholder="https://example.com/job"
+                type="url"
+              />
+            </FormField>
+          </div>
+        </FormSection>
+
+        <FormSection
+          description="Track where this stands and what comes next."
+          id="application-details-heading"
+          title="Application details"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              error={errors.status?.message}
+              id="status"
+              label="Status"
+            >
+              <Select
+                {...register("status")}
+                {...fieldA11y("status", errors.status?.message)}
+              >
+                {APPLICATION_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {statusLabel(status)}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField
+              description={dateAppliedDescription}
+              error={errors.date_applied?.message}
+              id="date_applied"
+              label="Date applied"
+            >
+              <Input
+                {...register("date_applied")}
+                {...fieldA11y("date_applied", errors.date_applied?.message, true)}
+                type="date"
+              />
+            </FormField>
+            <FormField
+              className="sm:col-span-2"
+              error={errors.next_action?.message}
+              id="next_action"
+              label="Next action"
+            >
+              <Input
+                {...register("next_action")}
+                {...fieldA11y("next_action", errors.next_action?.message)}
+                placeholder="e.g. Follow up with the recruiter"
+              />
+            </FormField>
+            <FormField
+              className="sm:col-span-2"
+              error={errors.notes?.message}
+              id="notes"
+              label="Notes"
+            >
+              <Textarea
+                {...register("notes")}
+                {...fieldA11y("notes", errors.notes?.message)}
+                className="min-h-28"
+                rows={5}
+              />
+            </FormField>
+          </div>
+        </FormSection>
+
+        <FormSection
+          description="Optional. Leave blank if the role does not list a salary range."
+          id="compensation-section-heading"
+          title="Compensation"
+        >
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormField
+              error={errors.salary_min?.message}
+              id="salary_min"
+              label="Minimum salary"
+            >
+              <Input
+                {...register("salary_min")}
+                {...fieldA11y("salary_min", errors.salary_min?.message)}
+                inputMode="decimal"
+                type="text"
+              />
+            </FormField>
+            <FormField
+              error={errors.salary_max?.message}
+              id="salary_max"
+              label="Maximum salary"
+            >
+              <Input
+                {...register("salary_max")}
+                {...fieldA11y("salary_max", errors.salary_max?.message)}
+                inputMode="decimal"
+                type="text"
+              />
+            </FormField>
+            <FormField
+              error={errors.salary_currency?.message}
+              id="salary_currency"
+              label="Salary currency"
+            >
+              <Input
+                {...register("salary_currency")}
+                {...fieldA11y(
+                  "salary_currency",
+                  errors.salary_currency?.message,
+                )}
+                maxLength={3}
+              />
+            </FormField>
+          </div>
+        </FormSection>
+      </Card>
 
       {formError && (
-        <p className="text-sm text-error" role="alert">
+        <p
+          className="rounded-lg border border-error/20 bg-error-background px-3 py-2 text-sm text-error"
+          role="alert"
+        >
           {formError}
         </p>
       )}
-      <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Link
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-subtle"
+          className={buttonVariants({
+            className: "w-full sm:w-auto",
+            variant: "outline",
+          })}
           href={editing ? `/app/applications/${applicationId}` : "/app/applications"}
         >
           Cancel
         </Link>
-        <button
-          className="min-h-11 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={saveApplication.isPending || !csrfToken}
+        <Button
+          className="w-full sm:w-auto"
+          disabled={!csrfToken}
+          loading={saveApplication.isPending}
           type="submit"
         >
           {saveApplication.isPending
@@ -388,31 +586,81 @@ export function ApplicationForm({ applicationId }: { applicationId?: string }) {
             : editing
               ? "Save changes"
               : "Add application"}
-        </button>
+        </Button>
       </div>
     </form>
   );
 }
 
+function FormSection({
+  children,
+  description,
+  id,
+  title,
+}: {
+  children: React.ReactNode;
+  description?: string;
+  id: string;
+  title: string;
+}) {
+  return (
+    <section aria-labelledby={id} className="p-4 sm:p-6">
+      <div className="mb-4">
+        <h2
+          className="text-base font-semibold text-foreground"
+          id={id}
+        >
+          {title}
+        </h2>
+        {description && (
+          <p className="mt-1 text-sm leading-5 text-secondary">{description}</p>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 function FormField({
   children,
+  className,
+  description,
   error,
+  id,
   label,
 }: {
   children: React.ReactNode;
+  className?: string;
+  description?: string;
   error?: string;
+  id: string;
   label: string;
 }) {
   return (
-    <div>
-      <label className="block text-sm font-medium">
-        <span className="mb-1.5 block">{label}</span>
-        {children}
+    <div className={className}>
+      <label
+        className="mb-1.5 block text-sm font-medium text-foreground"
+        htmlFor={id}
+      >
+        {label}
       </label>
+      {children}
+      {description && (
+        <p
+          className="mt-1.5 text-xs leading-5 text-secondary"
+          id={`${id}-description`}
+        >
+          {description}
+        </p>
+      )}
       {error && (
-        <span className="mt-1 block text-xs text-error" role="alert">
+        <p
+          className="mt-1.5 text-xs font-medium text-error"
+          id={`${id}-error`}
+          role="alert"
+        >
           {error}
-        </span>
+        </p>
       )}
     </div>
   );

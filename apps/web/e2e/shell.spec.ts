@@ -22,7 +22,7 @@ test("authenticated shell: login, navigation, and mobile drawer accessibility", 
   const desktopNavigation = page.getByRole("navigation", {
     name: "Workspace navigation",
   });
-  const header = page.locator("header");
+  const header = page.getByRole("banner");
   await expect(page.locator("aside")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Open navigation" }),

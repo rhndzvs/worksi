@@ -183,9 +183,15 @@ describe("application management", () => {
     expect(await screen.findByRole("link", { name: "Software Engineer" }))
       .toHaveAttribute("href", `/app/applications/${application.id}`);
     expect(
-      screen.getByRole("columnheader", { name: "Work arrangement" }),
+      screen.getByRole("columnheader", { name: "Employment" }),
     ).toBeVisible();
-    expect(screen.getByText("Review posting")).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Saved" })).toBeVisible();
+    const results = screen.getByRole("region", {
+      name: "Application results",
+    });
+    expect(within(results).getByText("Hybrid")).toBeVisible();
+    expect(within(results).getByText("Not applied")).toBeVisible();
+    expect(within(results).getByText("Review posting")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Sort ascending" }));
     await waitFor(() => {
@@ -511,7 +517,12 @@ describe("application management", () => {
     renderWithAuth(<ApplicationDetail applicationId={application.id} />);
 
     expect(await screen.findByRole("heading", { name: "Software Engineer" })).toBeVisible();
-    expect(screen.getByText("Created as Saved")).toBeVisible();
+    const statusHistory = screen.getByRole("region", { name: "Status history" });
+    expect(within(statusHistory).getByText("Created as")).toBeVisible();
+    expect(within(statusHistory).getByText("Saved")).toBeVisible();
+    expect(screen.getByText("Date applied")).toBeVisible();
+    expect(screen.getByText("Not applied")).toBeVisible();
+    expect(screen.getByText("Date saved")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(screen.getByRole("alertdialog")).toBeVisible();
 
@@ -528,6 +539,50 @@ describe("application management", () => {
     expect(
       fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE"),
     ).toBe(true);
+  });
+
+  it("makes active filters apparent and clears them together", async () => {
+    mockApi((url) => {
+      if (url.includes("/applications?")) return jsonResponse(applicationList([]));
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderWithAuth(<ApplicationsPage />);
+
+    await screen.findByText("No applications yet");
+    fireEvent.change(screen.getByLabelText("Filter by status"), {
+      target: { value: "applied" },
+    });
+    fireEvent.change(screen.getByLabelText("Filter by work arrangement"), {
+      target: { value: "remote" },
+    });
+
+    expect(await screen.findByText("Status: Applied")).toBeVisible();
+    expect(screen.getByText("Work arrangement: Remote")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    expect(screen.getByLabelText("Filter by status")).toHaveValue("");
+    expect(screen.getByLabelText("Filter by work arrangement")).toHaveValue("");
+    expect(await screen.findByText("No applications yet")).toBeVisible();
+  });
+
+  it("displays saved and applied dates as separate values", async () => {
+    const appliedApplication: Application = {
+      ...application,
+      date_saved: "2026-12-10",
+      date_applied: "2026-12-12",
+      status: "applied",
+    };
+    mockApi((url) => {
+      if (url.includes("/applications?")) {
+        return jsonResponse(applicationList([appliedApplication]));
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    renderWithAuth(<ApplicationsPage />);
+
+    expect(await screen.findByText("Dec 12, 2026")).toBeVisible();
+    expect(screen.getByText("Dec 10, 2026")).toBeVisible();
+    expect(screen.queryByText("Not applied")).not.toBeInTheDocument();
   });
 
   it("reports failed application list requests and exposes its loading state", async () => {

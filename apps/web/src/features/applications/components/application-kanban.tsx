@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { ApiError, apiRequest } from "../../auth/lib/api";
 import { useAuth } from "../../auth/components/auth-provider";
 import {
@@ -14,7 +17,7 @@ import {
   type ApplicationStatus,
 } from "../types";
 import { DASHBOARD_QUERY_KEY } from "../../dashboard/types";
-import { StatusBadge } from "./status-badge";
+import { StatusBadge, STATUS_DOT_CLASSES } from "./status-badge";
 
 const ACTIVE_STATUSES: ApplicationStatus[] = [
   "saved",
@@ -119,29 +122,35 @@ export function ApplicationKanban({
     return (
       <section
         aria-label={`${label} applications`}
-        className="flex w-[min(82vw,280px)] shrink-0 flex-col rounded-md border border-border bg-subtle/60"
+        className="flex w-[min(82vw,280px)] shrink-0 flex-col rounded-xl border border-border bg-subtle/70"
         key={status}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
-          moveApplication(
-            event.dataTransfer.getData("text/plain"),
-            status,
-          );
+          moveApplication(event.dataTransfer.getData("text/plain"), status);
         }}
       >
-        <div className="flex items-center justify-between border-b border-border px-3 py-3">
-          <h2 className="text-sm font-semibold">{label}</h2>
+        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-2 shrink-0 rounded-full",
+                STATUS_DOT_CLASSES[status],
+              )}
+            />
+            <span className="truncate">{label}</span>
+          </h2>
           <span
             aria-label={`${statusCounts[status]} ${statusCounts[status] === 1 ? "application" : "applications"}`}
-            className="rounded-full bg-white px-2 py-0.5 text-xs text-secondary"
+            className="inline-flex min-w-6 shrink-0 items-center justify-center rounded-full border border-border bg-white px-2 py-0.5 text-xs font-medium tabular-nums text-secondary"
           >
             {statusCounts[status]}
           </span>
         </div>
         <div className="flex min-h-36 flex-1 flex-col gap-2 p-2">
           {columnApplications.length === 0 ? (
-            <p className="px-2 py-5 text-center text-xs text-muted-foreground">
+            <p className="px-2 py-6 text-center text-xs text-muted-foreground">
               No applications
             </p>
           ) : (
@@ -151,7 +160,10 @@ export function ApplicationKanban({
               return (
                 <article
                   aria-label={`${application.job_title} application card`}
-                  className="rounded-md border border-border bg-white p-3"
+                  className={cn(
+                    "rounded-lg border border-border bg-white p-3 transition-colors hover:border-strong-border",
+                    statusMutation.isPending && "opacity-70",
+                  )}
                   draggable={!statusMutation.isPending}
                   key={application.id}
                   onDragStart={(event) => {
@@ -160,52 +172,61 @@ export function ApplicationKanban({
                   }}
                 >
                   <Link
-                    className="font-medium text-foreground hover:text-primary"
+                    className="block break-words text-sm font-medium leading-5 text-foreground transition-colors hover:text-primary"
                     href={`/app/applications/${application.id}`}
                   >
                     {application.job_title}
                   </Link>
-                  <p className="mt-1 text-sm text-secondary">
+                  <p className="mt-1 break-words text-sm leading-5 text-secondary">
                     {application.company.name}
                     {location ? ` · ${location}` : ""}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <StatusBadge status={application.status} />
-                    <span className="text-xs text-muted-foreground">
-                      {application.date_applied
-                        ? `Applied ${formatApplicationDate(application.date_applied)}`
-                        : `Saved ${formatApplicationDate(application.date_saved)}`}
+                    <span className="text-xs text-secondary">
+                      {application.date_applied ? (
+                        <>
+                          Applied{" "}
+                          <time dateTime={application.date_applied}>
+                            {formatApplicationDate(application.date_applied)}
+                          </time>
+                        </>
+                      ) : (
+                        <>
+                          Saved{" "}
+                          <time dateTime={application.date_saved}>
+                            {formatApplicationDate(application.date_saved)}
+                          </time>
+                        </>
+                      )}
                     </span>
                   </div>
                   {application.next_action && (
-                    <p className="mt-3 border-t border-border pt-2 text-xs text-secondary">
+                    <p className="mt-3 break-words border-t border-border pt-2 text-xs leading-5 text-secondary">
+                      <span className="text-muted-foreground">Next:</span>{" "}
                       {application.next_action}
                     </p>
                   )}
-                  <label className="mt-3 block">
-                    <span className="sr-only">
-                      Change status for {application.job_title}
-                    </span>
-                    <select
-                      className="min-h-9 w-full rounded-md border border-border bg-white px-2 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
-                      disabled={statusMutation.isPending}
-                      onChange={(event) => {
-                        const nextStatus = APPLICATION_STATUSES.find(
-                          (item) => item === event.target.value,
-                        );
-                        if (nextStatus) {
-                          moveApplication(application.id, nextStatus);
-                        }
-                      }}
-                      value={application.status}
-                    >
-                      {APPLICATION_STATUSES.map((item) => (
-                        <option key={item} value={item}>
-                          {statusLabel(item)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Select
+                    aria-label={`Change status for ${application.job_title}`}
+                    className="mt-3"
+                    disabled={statusMutation.isPending}
+                    onChange={(event) => {
+                      const nextStatus = APPLICATION_STATUSES.find(
+                        (item) => item === event.target.value,
+                      );
+                      if (nextStatus) {
+                        moveApplication(application.id, nextStatus);
+                      }
+                    }}
+                    value={application.status}
+                  >
+                    {APPLICATION_STATUSES.map((item) => (
+                      <option key={item} value={item}>
+                        {statusLabel(item)}
+                      </option>
+                    ))}
+                  </Select>
                 </article>
               );
             })
@@ -223,13 +244,18 @@ export function ApplicationKanban({
 
   return (
     <section aria-label="Applications kanban board">
-      <p className="mb-3 text-xs text-secondary">
+      <p className="mb-4 text-xs leading-5 text-secondary">
         Use a card&apos;s status control to move it with your keyboard, or drag
         cards between columns.
       </p>
       {feedback && (
         <p
-          className={`mb-3 text-sm ${feedback.isError ? "text-error" : "text-secondary"}`}
+          className={cn(
+            "mb-4 rounded-lg border px-3 py-2 text-sm",
+            feedback.isError
+              ? "border-error/20 bg-error-background text-error"
+              : "border-border bg-white text-secondary",
+          )}
           role={feedback.isError ? "alert" : "status"}
         >
           {feedback.message}
@@ -240,30 +266,49 @@ export function ApplicationKanban({
           Updating application status...
         </p>
       )}
-      <div className="flex gap-4 overflow-x-auto pb-3">
-        {ACTIVE_STATUSES.map(renderColumn)}
+
+      <div>
+        <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-secondary">
+          Active pipeline
+        </h2>
+        <div
+          aria-label="Active application columns"
+          className="flex gap-3 overflow-x-auto rounded-lg pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-subtle sm:gap-4"
+          role="region"
+          tabIndex={0}
+        >
+          {ACTIVE_STATUSES.map(renderColumn)}
+        </div>
       </div>
-      <div className="mt-8 border-t border-border pt-5">
-        <h2 className="mb-3 text-sm font-semibold text-secondary">
+
+      <div className="mt-6 border-t border-border pt-5">
+        <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-secondary">
           Closed and archived
         </h2>
-        <div className="flex gap-4 overflow-x-auto pb-3">
+        <div
+          aria-label="Closed and archived application columns"
+          className="flex gap-3 overflow-x-auto rounded-lg pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-subtle sm:gap-4"
+          role="region"
+          tabIndex={0}
+        >
           {CLOSED_STATUSES.map(renderColumn)}
         </div>
       </div>
+
       {hasMore && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <p className="text-sm text-secondary">
             Showing {loadedCount} of {totalCount} applications.
           </p>
-          <button
-            className="min-h-10 rounded-md border border-border bg-white px-4 py-2 text-sm font-medium hover:bg-subtle disabled:opacity-50"
+          <Button
             disabled={isLoadingMore}
+            loading={isLoadingMore}
             onClick={onLoadMore}
             type="button"
+            variant="outline"
           >
             {isLoadingMore ? "Loading..." : "Load more"}
-          </button>
+          </Button>
         </div>
       )}
     </section>

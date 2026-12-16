@@ -267,7 +267,18 @@ The dashboard (`/app`) is the workspace overview for a signed-in user. It compos
 - **Applications by status:** a proportional distribution bar paired with a text list grouped as Active pipeline, Hired, and Closed or archived. Only non-zero statuses are listed, and status is never communicated by color alone.
 - **Empty and error states:** an account with no applications gets a single guided onboarding `EmptyState` (standalone reminders stay visible). Each section without data shows its own helpful `EmptyState` with a relevant action. Loading and retryable error states remain explicit.
 
-## 9. Icons
+## 9. Applications
+
+The applications area (`/app/applications`, `/app/applications/new`, `/app/applications/[applicationId]`, and `/app/applications/[applicationId]/edit`) uses `PageContainer` (`width="wide"` for the list and detail, `width="default"` for forms), `PageHeader`, `Card`, `Button`, `Input`, `Select`, `Textarea`, `Badge`/`StatusBadge`, `EmptyState`, and `ConfirmDialog`.
+
+- **List and filters:** search, status, employment type, work arrangement, sort field, and sort direction share one filter panel that stays visible in both List and Kanban views. Active filters appear as removable chips with a shared `Clear filters` action. Results summarize the total on the server, and pagination reports the current page and total.
+- **Saved and applied dates:** `date_saved` and `date_applied` are always shown as distinct values. The table shows separate `Saved` and `Applied` columns, with `Not applied` when no applied date exists; it never displays the saved date as the application date. Kanban cards and detail views use matching labels (`Saved`/`Applied`, `Date saved`/`Date applied`). The create/edit form labels the optional applied date as `Date applied` and notes the saved date when editing.
+- **Table:** the table lives in a focusable horizontal scroll region so small screens remain usable without page overflow. Job title and company wrap, secondary columns collapse progressively at smaller breakpoints, and the edit action keeps an accessible label.
+- **Kanban:** columns are grouped into Active pipeline and Closed and archived, each showing its status name, color dot, and count. Cards show title, company, location, status, next action, the relevant saved or applied date, and a keyboard-accessible status select in addition to drag-and-drop. Status changes announce success or error feedback and refresh application and dashboard queries.
+- **Forms:** sections group Company, Role, Application details, and Compensation. Every field keeps its label, validation message, and `aria-invalid`/`aria-describedby` wiring. Primary and cancel actions are stacked on mobile and aligned to the right on larger screens.
+- **Detail:** the header provides Back, Edit, and Delete actions, with deletion confirmed through `ConfirmDialog`. Details are grouped in a card alongside Status history; career record and document sections follow below.
+
+## 10. Icons
 
 Use **Lucide React** for interface icons.
 
@@ -282,7 +293,7 @@ Guidelines:
 
 Icons should support recognition and usability, not add decoration.
 
-## 10. Interaction and Feedback
+## 11. Interaction and Feedback
 
 Every interactive element should provide clear feedback.
 
@@ -306,7 +317,7 @@ Every interactive element should provide clear feedback.
 - Make empty states helpful by suggesting the next action.
 - Use `role="status"` for loading/success updates and `role="alert"` for errors where appropriate.
 
-## 11. Responsive Design
+## 12. Responsive Design
 
 Worksi should be designed desktop-first while remaining fully usable on smaller screens.
 
@@ -329,7 +340,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Simplified tables or alternative layouts.
 - Forms that fit smaller screens without horizontal page overflow.
 
-## 12. Accessibility
+## 13. Accessibility
 
 - Maintain sufficient color contrast.
 - Use semantic HTML elements and landmarks (`header`, `nav`, `main`).
@@ -341,7 +352,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Respect `prefers-reduced-motion`.
 - Provide a skip link to the main content area.
 
-## 13. Design Implementation Rules
+## 14. Design Implementation Rules
 
 - Define reusable design tokens for colors, typography, spacing, and radii.
 - Use shared UI components instead of duplicating styles.
@@ -352,7 +363,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Do not introduce unnecessary dependencies.
 - Do not introduce dark mode until the light-mode experience is complete and consistent.
 
-## 14. Design Goal
+## 15. Design Goal
 
 Worksi should feel like a focused workspace where users can manage their career opportunities without unnecessary distractions.
 
