@@ -18,7 +18,7 @@ const principles = [
     icon: CalendarDays,
     title: "Make room for what is next",
     description:
-      "Designed to bring interviews, follow-ups, and important dates into a clearer view.",
+      "Keep interviews, follow-ups, and important dates in a clearer view.",
   },
   {
     icon: ListChecks,
@@ -71,8 +71,9 @@ export default function HomePage() {
             A little more clarity in your job search.
           </h1>
           <p className="mt-6 max-w-xl text-base leading-7 text-secondary sm:text-lg">
-            Worksi is being built to help you keep applications, interviews, and
-            next steps in one calm, organized place.
+            Worksi is a job application and career management workspace for
+            tracking applications, interviews, tasks, contacts, and documents in
+            one organized place.
           </p>
           <a
             className={`${buttonVariants({ size: "lg" })} mt-8`}
@@ -82,7 +83,7 @@ export default function HomePage() {
             <ArrowUpRight aria-hidden="true" size={16} />
           </a>
           <p className="mt-4 text-xs text-muted-foreground">
-            The product is in development; workflows are not available yet.
+            Organize your job search from first saved role to next step.
           </p>
         </div>
 
@@ -97,22 +98,22 @@ export default function HomePage() {
             <div>
               <p className="text-sm font-semibold">A more organized search</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                The idea behind Worksi
+                What Worksi brings together
               </p>
             </div>
           </div>
           <div className="my-6 h-px bg-border" />
           <p className="text-sm leading-6 text-secondary">
-            Job searching can mean keeping track of many moving parts. Worksi is
-            starting with a simple goal: make that process feel easier to
-            manage.
+            Job searching can mean keeping track of many moving parts. Worksi
+            brings applications, interviews, tasks, contacts, and documents
+            together so it is easier to see what needs attention.
           </p>
           <div className="mt-6 flex items-center gap-2 rounded-lg bg-subtle px-4 py-3 text-xs text-secondary">
             <span
               aria-hidden="true"
               className="size-2 rounded-full bg-primary"
             />
-            Project foundation in progress
+            One organized workspace for your job search
           </div>
         </aside>
       </section>
@@ -132,8 +133,8 @@ export default function HomePage() {
               Built around the things that matter.
             </h2>
             <p className="mt-3 text-sm leading-6 text-secondary">
-              Worksi is not a job board. It is being designed as a focused
-              workspace for managing your own job search.
+              Worksi is not a job board. It is a focused workspace for managing
+              your own job search.
             </p>
           </div>
           <div className="mt-10 grid gap-8 sm:grid-cols-3 sm:gap-6">
@@ -157,7 +158,7 @@ export default function HomePage() {
 
       <footer className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <span>Worksi · Your career, organized.</span>
-        <span>An open-source project in early development.</span>
+        <span>An open-source job search workspace.</span>
       </footer>
     </main>
   );

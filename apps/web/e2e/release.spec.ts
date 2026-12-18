@@ -126,8 +126,14 @@ test("release smoke: auth, applications, career records, documents, exports, and
   await documentSelect.selectOption(documentOptionValue!);
   await page.getByRole("button", { name: "Associate document" }).click();
   await expect(page.getByText("Release Resume", { exact: true }).first()).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Remove link", exact: true }).click();
+  const removeLinkDialog = page.getByRole("alertdialog", {
+    name: "Remove document link?",
+  });
+  await expect(removeLinkDialog).toBeVisible();
+  await removeLinkDialog
+    .getByRole("button", { name: "Remove link", exact: true })
+    .click();
   await expect(
     page.getByText("No documents associated with this application."),
   ).toBeVisible();
@@ -170,7 +176,9 @@ test("release smoke: auth, applications, career records, documents, exports, and
   await page.goto("/app/documents");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete document" }).click();
-  await expect(page.getByText("No documents found")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "No documents yet" }),
+  ).toBeVisible();
 
   const secondContext = await browser.newContext();
   const second = await secondContext.newPage();

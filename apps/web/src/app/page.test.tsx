@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import HomePage from "./page";
 
 describe("Worksi home page", () => {
-  it("introduces Worksi and makes its development status clear", () => {
+  it("introduces Worksi and accurately describes what it helps organize", () => {
     render(<HomePage />);
 
     expect(
@@ -13,8 +13,19 @@ describe("Worksi home page", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Account" })).toBeInTheDocument();
     expect(
-      screen.getByText("The product is in development; workflows are not available yet."),
+      screen.getByText(
+        "Worksi is a job application and career management workspace for tracking applications, interviews, tasks, contacts, and documents in one organized place.",
+      ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("One organized workspace for your job search"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/workflows are not available yet/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/project foundation in progress/i),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("region", {
         name: "Built around the things that matter.",

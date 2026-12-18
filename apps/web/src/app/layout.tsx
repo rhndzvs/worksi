@@ -5,7 +5,7 @@ import { AuthProvider } from "@/features/auth/components/auth-provider";
 export const metadata: Metadata = {
   title: "Worksi — Your career, organized",
   description:
-    "A calm, clear workspace for organizing your job search. Worksi is in early development.",
+    "A calm, clear workspace for organizing your job search.",
 };
 
 export default function RootLayout({
