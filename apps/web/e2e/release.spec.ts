@@ -198,7 +198,10 @@ test("release smoke: auth, applications, career records, documents, exports, and
   await page.getByRole("button", { name: "Delete application" }).click();
   await expect(page).toHaveURL(/\/app\/applications$/);
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page
+    .getByRole("button", { name: /^Account menu for Release Tester/ })
+    .click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto("/app");
   await expect(page).toHaveURL(/\/login/);

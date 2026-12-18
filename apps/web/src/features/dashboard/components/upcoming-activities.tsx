@@ -17,6 +17,7 @@ import type {
   CareerInterview,
   CareerTask,
 } from "../../career/types";
+import { formatActivityDateTime, formatRecordType } from "../lib/format";
 import type { DashboardResponse } from "../types";
 
 type ActivityKind = "task" | "interview" | "assessment";
@@ -49,24 +50,6 @@ const ACTIVITY_KINDS: Record<
   interview: { label: "Interview", icon: MessageSquare },
   assessment: { label: "Assessment", icon: ClipboardCheck },
 };
-
-function formatRecordType(value: string): string {
-  return value
-    .split("_")
-    .filter(Boolean)
-    .map((word, index) =>
-      index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word,
-    )
-    .join(" ");
-}
-
-function formatDateTime(value: string | null): string {
-  if (!value) return "No due date";
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 function taskItem(task: CareerTask): ActivityItem {
   return {
@@ -134,7 +117,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
         className="shrink-0 pl-9 text-xs leading-5 text-secondary sm:pl-0 sm:pt-0.5 sm:text-right"
         dateTime={item.date ?? undefined}
       >
-        {formatDateTime(item.date)}
+        {formatActivityDateTime(item.date)}
       </time>
     </Link>
   );
@@ -215,18 +198,13 @@ export function UpcomingActivities({ data }: { data: DashboardResponse }) {
 
   return (
     <section aria-labelledby="upcoming-activities-heading" className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2
-            className="text-base font-semibold text-foreground"
-            id="upcoming-activities-heading"
-          >
-            Upcoming activities
-          </h2>
-          <p className="mt-0.5 text-sm leading-5 text-secondary">
-            Overdue tasks, due-today items, and what&apos;s coming up next.
-          </p>
-        </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2
+          className="text-base font-semibold text-foreground"
+          id="upcoming-activities-heading"
+        >
+          Upcoming activities
+        </h2>
         <Link
           className="text-sm font-medium text-primary hover:text-primary-hover"
           href="/app/tasks"

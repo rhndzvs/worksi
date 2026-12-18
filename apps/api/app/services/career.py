@@ -380,6 +380,7 @@ def list_tasks(
     sort_by: str,
     sort_order: str,
     due: str | None = None,
+    search: str | None = None,
 ) -> tuple[list[Task], int]:
     filters: list[object] = []
     if status_filter is not None:
@@ -390,6 +391,14 @@ def list_tasks(
         filters.append(Task.type == task_type.value)
     if application_id is not None:
         filters.append(Task.application_id == application_id)
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        filters.append(
+            or_(
+                Task.title.ilike(pattern),
+                Task.description.ilike(pattern),
+            )
+        )
     now = datetime.now(UTC)
     if due == "overdue":
         filters.extend(

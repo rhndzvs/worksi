@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/components/auth-provider";
 import type { Application, ApplicationStatus } from "../../applications/types";
 import type {
@@ -266,6 +266,10 @@ describe("dashboard", () => {
     vi.unstubAllGlobals();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("shows metrics, grouped status counts, activities, recent applications, and next actions", async () => {
     mockDashboard(dashboard);
     renderDashboard();
@@ -274,10 +278,22 @@ describe("dashboard", () => {
       name: "Total applications",
     });
     expect(within(total).getByText("6")).toBeVisible();
-    expect(within(total).getByText("All recorded applications")).toBeVisible();
     expect(
-      within(screen.getByRole("group", { name: "Active applications" })).getByText("4"),
+      within(total).getByRole("button", { name: "About total applications" }),
     ).toBeVisible();
+    const active = screen.getByRole("group", {
+      name: "Active applications",
+    });
+    expect(within(active).getByText("4")).toBeVisible();
+    const activeInfo = within(active).getByRole("button", {
+      name: "About active applications",
+    });
+    const activeTooltip = document.getElementById(
+      activeInfo.getAttribute("aria-describedby") ?? "",
+    );
+    expect(activeTooltip).toHaveTextContent(
+      /Saved through Offer. Hired, Rejected, Withdrawn, Expired, and Archived are excluded./,
+    );
     expect(
       within(screen.getByRole("group", { name: "Interviews" })).getByText("1"),
     ).toBeVisible();
@@ -287,7 +303,31 @@ describe("dashboard", () => {
     expect(
       within(screen.getByRole("group", { name: "Hired" })).getByText("1"),
     ).toBeVisible();
-    expect(screen.getByText(/Active includes Saved, Applied, Screening/)).toBeVisible();
+    expect(
+      screen.queryByText(/Active includes Saved, Applied, Screening/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("All recorded applications"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Overdue tasks, due-today items, and what's coming up next.",
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Active applications with a recorded next step."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Most recently updated opportunities."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Where your applications currently stand."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Keep track of your applications, upcoming activities, and next steps.",
+      ),
+    ).not.toBeInTheDocument();
 
     const statusRegion = screen.getByRole("region", {
       name: "Applications by status",
@@ -378,6 +418,32 @@ describe("dashboard", () => {
     expect(
       within(nextActionsRegion).getByRole("link", { name: /Product Designer/ }),
     ).toHaveAttribute("href", `/app/applications/${actionApplication.id}`);
+  });
+
+  it("greets the signed-in user based on local time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 18, 9, 0, 0));
+    mockDashboard(dashboard);
+    renderDashboard();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Good morning, Alex Jobseeker",
+      }),
+    ).toBeVisible();
+  });
+
+  it("uses an afternoon greeting for midday local time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 18, 14, 30, 0));
+    mockDashboard(dashboard);
+    renderDashboard();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Good afternoon, Alex Jobseeker",
+      }),
+    ).toBeVisible();
   });
 
   it("links to application creation and the full applications views", async () => {

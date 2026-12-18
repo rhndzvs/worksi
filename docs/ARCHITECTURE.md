@@ -332,6 +332,8 @@ PATCH  /api/v1/tasks/{id}
 DELETE /api/v1/tasks/{id}
 ```
 
+`GET /api/v1/tasks` supports filtering and includes an optional `search` query parameter that matches task title or description, mirroring the existing application and contact search filters for the global workspace search.
+
 ### Contacts and application activity
 
 ```text

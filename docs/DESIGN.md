@@ -170,7 +170,7 @@ Reusable UI lives in three layers:
 | `Card` | White surface, subtle border, 12px radius, and consistent header/content/footer spacing. Use it to group related information, not as decoration. |
 | `Badge` | Compact status/category label with `neutral`, `primary`, `info`, `success`, `warning`, `error`, and `outline` variants. |
 | `Dialog` | Accessible modal with title/description labeling, Escape and backdrop close, focus placement, focus trapping, focus restoration, body scroll lock, and `dialog`/`alertdialog` roles. |
-| `Tooltip` | Lightweight hover/focus tooltip for short labels on compact controls. The trigger keeps its own accessible name. |
+| `Tooltip` | Lightweight hover/focus tooltip for short labels on compact controls. The trigger keeps its own accessible name and receives an `aria-describedby` reference to the tooltip text. |
 | `Table` | Container plus semantic table primitives for future table migrations, with subtle dividers and hover rows. |
 
 ### Shared Components (`src/components/shared/`)
@@ -179,8 +179,11 @@ Reusable UI lives in three layers:
 |---|---|
 | `Brand` | Briefcase mark and optional wordmark. Links to a provided `href` and exposes an accessible `Worksi` label. |
 | `AppShell` | Authenticated application frame: skip link, desktop sidebar, sticky top bar, mobile navigation drawer, and `#main-content` target. |
-| `WorkspaceHeader` | Sticky top bar with the mobile navigation trigger, current section label, account name, sign-out action, and logout error feedback. |
-| `app-navigation.ts` | Single source of truth for workspace navigation groups, active-route matching, and the current section label. |
+| `WorkspaceHeader` | Sticky top bar with the mobile navigation trigger, global search, notifications bell, account avatar menu, and logout error feedback. |
+| `GlobalSearch` | Functional search across applications, tasks, and contacts using existing list endpoints, with debounced results, Ctrl/Cmd+K focus, keyboard navigation, loading/empty/error states, and result links. |
+| `NotificationsMenu` | Bell button with a session-only unread indicator and a compact panel derived from existing dashboard activity data (overdue tasks, due-today and upcoming tasks, interviews, and assessments). It does not imply persistent notification delivery or read history. |
+| `ProfileMenu` | Avatar button with initials fallback and an accessible account dropdown showing the user's name, email, profile settings, settings, and sign out. Supports arrow-key navigation, Escape close, outside-click close, and focus restoration. |
+| `app-navigation.ts` | Single source of truth for workspace navigation groups and active-route matching. |
 | `PageContainer` | Optional `<main>` wrapper for authenticated pages with responsive padding and `narrow` / `default` / `wide` widths. |
 | `PageHeader` | Consistent page title, optional eyebrow, description, title add-on, and action area. |
 | `EmptyState` | Centered, helpful empty state with optional icon and next action. |
@@ -237,7 +240,6 @@ Navigation is grouped to keep the workspace scannable:
 - **Overview:** Dashboard (`/app`)
 - **Job search:** Applications (`/app/applications`), Tasks (`/app/tasks`), Contacts (`/app/contacts`)
 - **Library:** Documents (`/app/documents`), Data export (`/app/data-export`)
-- **Account:** Settings (`/settings`)
 
 Rules:
 
@@ -245,7 +247,20 @@ Rules:
 - The active item uses `bg-primary-light text-primary`, a filled icon weight, and `aria-current="page"`.
 - Inactive items use secondary text and a subtle hover background.
 - Navigation includes only real, production user routes. Development-only status copy stays on the public home page and page metadata; no dev-only navigation entries are shown in the workspace.
-- The top bar shows the current section label, the account name when space allows, and the existing `Sign out` action. `Sign out` stays disabled until the session has loaded, shows a pending state, and reports errors in an alert banner.
+- Account links are not duplicated in the sidebar. Settings and profile settings are available from the top-bar account menu on every viewport.
+- The top bar replaces the former section label with a functional global search field and exposes notifications and the account menu beside it. `Sign out` lives in the account menu, stays disabled until the session has loaded, shows a pending state, and reports errors in an alert banner.
+
+### Global Header Controls
+
+- **Search:** searches applications (title and company), tasks (title and description), and contacts (name, company, email, and role) through the existing list endpoints. Results are grouped by record type, shown in a compact panel, and linked to the relevant application detail, tasks page, or contacts page. Typing is debounced; loading, empty, error/retry, and keyboard states are explicit. Ctrl/Cmd+K focuses the field. Arrow keys move through results, and Escape or outside click closes the panel and restores focus.
+- **Notifications:** derived from the existing dashboard response (overdue tasks, due-today tasks, upcoming tasks, interviews, and assessments). The bell shows a subtle dot and an accessible unread label only when items exist. Opening the panel marks items as seen for the current session only; there is no persistent read history, email delivery, or background job infrastructure. The panel includes loading, error/retry, and empty states and links to the related task list or application.
+- **Account menu:** a circular avatar button with initials derived from the user's display name. The dropdown shows the avatar, display name, email, `Profile settings` (`/settings#profile`), `Settings` (`/settings`), and `Sign out`. It supports ArrowUp/ArrowDown entry, roving arrow/Home/End navigation, Escape and outside-click close, and focus restoration to the avatar button.
+
+### Responsive Header Rules
+
+- The search field flexes to fill available space and keeps an accessible label; placeholder text may truncate on narrow screens.
+- On mobile, dropdown panels use viewport-bounded positioning so they fit within 360px-wide screens without horizontal page overflow.
+- The mobile drawer trigger remains the first control in the header below the `lg` breakpoint.
 
 ### Desktop Layout
 
@@ -260,13 +275,15 @@ Rules:
 - The button opens a left-side navigation drawer (`w-72 max-w-[85vw]`) with a modal dialog role, `aria-modal="true"`, a `Close navigation` button, and the same grouped navigation.
 - The drawer closes on Escape, backdrop click, the close button, or navigation selection. Focus moves into the drawer on open, stays trapped while open, and returns to the trigger on close.
 - Body scroll is locked while the drawer is open.
-- The top bar keeps the section label, account name when there is room, and the `Sign out` control usable at tablet and mobile widths.
+- The top bar keeps the search field, notifications, and account menu usable at tablet and mobile widths.
 
 ## 8. Dashboard
 
-The dashboard (`/app`) is the workspace overview for a signed-in user. It composes `PageContainer width="wide"`, `PageHeader`, `EmptyState`, `Card`, `Badge`/`StatusBadge`, and feature components in `src/features/dashboard/components/` from the single `/api/v1/dashboard` response.
+The dashboard (`/app`) is the workspace overview for a signed-in user. It composes `PageContainer width="wide"`, the dashboard greeting header, `EmptyState`, `Card`, `Badge`/`StatusBadge`, and feature components in `src/features/dashboard/components/` from the single `/api/v1/dashboard` response.
 
-- **Statistics:** one bordered white panel of five compact metric items (Total applications, Active applications, Interviews, Offers, Hired) with short definitions and a note explaining which statuses count as active. Active applications are Saved, Applied, Screening, Interview, Assessment, and Offer; Hired, Rejected, Withdrawn, Expired, and Archived are excluded. Interviews, Offers, and Hired count applications currently in those statuses, not separate records.
+- **Greeting header:** replaces the former `Dashboard` title with a time-based greeting using the user's display name and local time: Good morning (5:00–11:59), Good afternoon (12:00–17:59), Good evening (18:00–4:59). A formatted local date sits beneath it. Page actions remain on the right. No motivational copy or welcome paragraph is added.
+- **Statistics:** one compact connected white panel of five metrics (Total applications, Active applications, Interviews, Offers, Hired) with subtle separators and prominent numbers. Metric definitions live in accessible tooltips triggered from a small info control beside each label rather than permanence-heavy helper paragraphs. Active applications are Saved, Applied, Screening, Interview, Assessment, and Offer; Hired, Rejected, Withdrawn, Expired, and Archived are excluded. Interviews, Offers, and Hired count applications currently in those statuses, not separate records.
+- **Section headings:** headings, actions, and status information carry the sections without repeated explanatory subtitles.
 - **Upcoming activities:** reminders are grouped as Overdue, Due today, and Upcoming (tasks, interviews, and assessments merged by date). A task due earlier today appears only under Overdue. When an API count exceeds the returned preview (up to five items per list), show a note stating how many are displayed. Task rows link to Tasks; interviews and assessments link to their application.
 - **Next actions:** active applications with a recorded next action, linked to the application detail.
 - **Recent applications:** the most recently updated applications with status, last updated date, and next action when present.

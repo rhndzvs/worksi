@@ -20,9 +20,6 @@ export function NextActions({
         >
           Next actions
         </h2>
-        <p className="mt-0.5 text-sm leading-5 text-secondary">
-          Active applications with a recorded next step.
-        </p>
       </div>
 
       {applications.length === 0 ? (

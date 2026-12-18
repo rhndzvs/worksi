@@ -48,18 +48,13 @@ export function StatusOverview({
 
   return (
     <section aria-labelledby="application-status-heading" className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2
-            className="text-base font-semibold text-foreground"
-            id="application-status-heading"
-          >
-            Applications by status
-          </h2>
-          <p className="mt-0.5 text-sm leading-5 text-secondary">
-            Where your applications currently stand.
-          </p>
-        </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2
+          className="text-base font-semibold text-foreground"
+          id="application-status-heading"
+        >
+          Applications by status
+        </h2>
         <Link
           className="text-sm font-medium text-primary hover:text-primary-hover"
           href="/app/applications"

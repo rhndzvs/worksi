@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  APP_NAVIGATION,
-  currentNavigationLabel,
-  isNavigationItemActive,
-} from "./app-navigation";
+import { APP_NAVIGATION, isNavigationItemActive } from "./app-navigation";
 
 describe("app navigation helpers", () => {
   const items = APP_NAVIGATION.flatMap((group) => group.items);
@@ -27,11 +23,12 @@ describe("app navigation helpers", () => {
     expect(isNavigationItemActive(applications!, "/app/tasks")).toBe(false);
   });
 
-  it("returns a readable label for the current section", () => {
-    expect(currentNavigationLabel("/app")).toBe("Dashboard");
-    expect(currentNavigationLabel("/app/applications/abc")).toBe("Applications");
-    expect(currentNavigationLabel("/app/data-export")).toBe("Data export");
-    expect(currentNavigationLabel("/settings")).toBe("Settings");
-    expect(currentNavigationLabel("/unknown")).toBe("Workspace");
+  it("keeps account and settings links out of the sidebar navigation", () => {
+    expect(items.some((item) => item.href.startsWith("/settings"))).toBe(false);
+    expect(APP_NAVIGATION.map((group) => group.label)).toEqual([
+      "Overview",
+      "Job search",
+      "Library",
+    ]);
   });
 });

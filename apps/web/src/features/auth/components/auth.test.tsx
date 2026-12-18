@@ -191,6 +191,9 @@ describe("authentication forms", () => {
       if (String(input).endsWith("/auth/logout")) {
         return new Response(null, { status: 204 });
       }
+      if (String(input).endsWith("/dashboard")) {
+        return jsonResponse({ detail: "Dashboard unavailable" }, 503);
+      }
       throw new Error("Unexpected request");
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -199,9 +202,16 @@ describe("authentication forms", () => {
         <WorkspaceHeader />
       </AuthProvider>,
     );
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeDisabled();
-    await screen.findByText("Alex Jobseeker");
-    const signOutButton = screen.getByRole("button", { name: "Sign out" });
+    expect(
+      screen.getByRole("button", { name: "Account menu" }),
+    ).toBeDisabled();
+    await screen.findByRole("button", {
+      name: "Account menu for Alex Jobseeker",
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Account menu for Alex Jobseeker" }),
+    );
+    const signOutButton = screen.getByRole("menuitem", { name: "Sign out" });
     expect(signOutButton).toBeEnabled();
     fireEvent.click(signOutButton);
 

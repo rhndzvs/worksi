@@ -158,7 +158,8 @@ export function ProfileSettings({ user }: { user: User }) {
     <div className="space-y-8">
       <section
         aria-labelledby="profile-heading"
-        className="rounded-xl border border-border bg-white p-6 sm:p-8"
+        className="scroll-mt-24 rounded-xl border border-border bg-white p-6 sm:p-8"
+        id="profile"
       >
         <h2 className="text-base font-semibold" id="profile-heading">
           Profile

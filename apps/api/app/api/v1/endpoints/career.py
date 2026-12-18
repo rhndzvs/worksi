@@ -352,6 +352,7 @@ def list_tasks(
     task_type: TaskType | None = Query(default=None, alias="type"),
     application_id: UUID | None = None,
     due: str | None = Query(default=None, pattern="^(overdue|upcoming)$"),
+    search: str | None = Query(default=None, max_length=160),
     sort_by: str = Query(default="due_at", pattern="^(due_at|created_at)$"),
     sort_order: str = Query(default="asc", pattern="^(asc|desc)$"),
 ) -> TaskPageRead:
@@ -367,6 +368,7 @@ def list_tasks(
         sort_by=sort_by,
         sort_order=sort_order,
         due=due,
+        search=search,
     )
     return TaskPageRead(
         items=[TaskRead.model_validate(task) for task in tasks],

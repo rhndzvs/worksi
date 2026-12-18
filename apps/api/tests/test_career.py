@@ -224,6 +224,14 @@ async def test_tasks_completion_reopen_due_filters_and_no_due_date(client, db_se
     assert overdue_list.json()["total"] == 1
     assert overdue_list.json()["items"][0]["id"] == overdue_task_id
 
+    search_list = await client.get(f"{TASKS_URL}?search=RESEARCH")
+    assert search_list.status_code == 200
+    assert search_list.json()["total"] == 1
+    assert search_list.json()["items"][0]["id"] == no_due_date.json()["id"]
+    no_search_match = await client.get(f"{TASKS_URL}?search=unmatched-term")
+    assert no_search_match.status_code == 200
+    assert no_search_match.json()["total"] == 0
+
     completed = await client.patch(
         f"{TASKS_URL}/{overdue_task_id}",
         json={"status": "completed"},

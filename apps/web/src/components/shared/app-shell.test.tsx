@@ -63,8 +63,8 @@ describe("AppShell", () => {
       within(navigation).getByRole("link", { name: "Data export" }),
     ).toHaveAttribute("href", "/app/data-export");
     expect(
-      within(navigation).getByRole("link", { name: "Settings" }),
-    ).toHaveAttribute("href", "/settings");
+      within(navigation).queryByRole("link", { name: "Settings" }),
+    ).not.toBeInTheDocument();
   });
 
   it("provides a skip link targeting the main content wrapper", () => {

@@ -8,9 +8,9 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
-import { PageHeader } from "@/components/shared/page-header";
 import { apiRequest } from "../../auth/lib/api";
 import { DASHBOARD_QUERY_KEY, type DashboardResponse } from "../types";
+import { DashboardHeader } from "./dashboard-header";
 import { DashboardStatistics } from "./dashboard-statistics";
 import { NextActions } from "./next-actions";
 import { RecentApplications } from "./recent-applications";
@@ -42,7 +42,7 @@ export function DashboardPage() {
 
   return (
     <PageContainer className="space-y-6 sm:space-y-8" width="wide">
-      <PageHeader
+      <DashboardHeader
         actions={
           <>
             <Link
@@ -60,8 +60,6 @@ export function DashboardPage() {
             </Link>
           </>
         }
-        description="Keep track of your applications, upcoming activities, and next steps."
-        title="Dashboard"
       />
 
       {query.isLoading && <LoadingState label="Loading dashboard..." />}

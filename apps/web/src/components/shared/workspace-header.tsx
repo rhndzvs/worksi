@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { Menu } from "lucide-react";
-import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { ApiError } from "@/features/auth/lib/api";
-import { currentNavigationLabel } from "./app-navigation";
+import { GlobalSearch } from "./global-search";
+import { NotificationsMenu } from "./notifications-menu";
+import { ProfileMenu } from "./profile-menu";
 
 interface WorkspaceHeaderProps {
   onOpenNavigation?: (trigger: HTMLButtonElement) => void;
@@ -14,10 +14,8 @@ interface WorkspaceHeaderProps {
 
 export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
   const { user, isLoading, logout } = useAuth();
-  const pathname = usePathname();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const sectionLabel = currentNavigationLabel(pathname);
 
   async function handleLogout() {
     setError(null);
@@ -36,9 +34,9 @@ export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 h-16 border-b border-border bg-white">
-      <div className="flex h-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-2">
+    <header className="sticky top-0 z-30 border-b border-border bg-white">
+      <div className="flex h-16 items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
+        <div className="flex h-full min-w-0 flex-1 items-center gap-2">
           {onOpenNavigation && (
             <button
               aria-label="Open navigation"
@@ -49,25 +47,19 @@ export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
               <Menu aria-hidden="true" className="size-5" />
             </button>
           )}
-          <span className="truncate text-sm font-semibold text-foreground">
-            {sectionLabel}
-          </span>
+          <GlobalSearch />
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <span className="hidden max-w-48 truncate text-sm text-secondary sm:inline">
-            {isLoading ? "Loading account..." : user?.name}
-          </span>
-          <Button
-            disabled={isLoggingOut || isLoading || !user}
-            loading={isLoggingOut}
-            onClick={handleLogout}
-            size="md"
-            type="button"
-            variant="outline"
-          >
-            {isLoggingOut ? "Signing out..." : "Sign out"}
-          </Button>
+        <div className="flex h-full shrink-0 items-center gap-1 sm:gap-2">
+          <NotificationsMenu />
+          <ProfileMenu
+            isLoading={isLoading}
+            isLoggingOut={isLoggingOut}
+            onSignOut={() => {
+              void handleLogout();
+            }}
+            user={user}
+          />
         </div>
       </div>
       {error && (

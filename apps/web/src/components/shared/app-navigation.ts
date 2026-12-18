@@ -4,7 +4,6 @@ import {
   FileText,
   LayoutDashboard,
   ListChecks,
-  Settings,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -43,10 +42,6 @@ export const APP_NAVIGATION: NavigationGroup[] = [
       { href: "/app/data-export", label: "Data export", icon: ArrowDownToLine },
     ],
   },
-  {
-    label: "Account",
-    items: [{ href: "/settings", label: "Settings", icon: Settings }],
-  },
 ];
 
 export function isNavigationItemActive(
@@ -55,14 +50,4 @@ export function isNavigationItemActive(
 ): boolean {
   if (item.exact) return pathname === item.href;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
-}
-
-export function currentNavigationLabel(pathname: string): string {
-  for (const group of APP_NAVIGATION) {
-    const match = group.items.find((item) =>
-      isNavigationItemActive(item, pathname),
-    );
-    if (match) return match.label;
-  }
-  return "Workspace";
 }
