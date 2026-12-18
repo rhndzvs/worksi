@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/components/auth-provider";
-import { TasksPage } from "./career-pages";
+import { ContactsPage, TasksPage } from "./career-pages";
 
 const user = {
   id: "c2f577f5-73d4-45f2-8234-74f9b9ae1d29",
@@ -25,6 +25,31 @@ function renderTasks() {
     </AuthProvider>,
   );
 }
+
+function renderContacts() {
+  return render(
+    <AuthProvider>
+      <ContactsPage />
+    </AuthProvider>,
+  );
+}
+
+const overdueTask = {
+  id: "task-2",
+  application_id: null,
+  title: "Call recruiter",
+  description: null,
+  type: "follow_up_call",
+  priority: "medium",
+  due_at: "2020-01-01T12:00:00Z",
+  timezone: "UTC",
+  status: "pending",
+  completed_at: null,
+  created_at: "2026-12-16T00:00:00Z",
+  updated_at: "2026-12-16T00:00:00Z",
+  overdue: true,
+  due_today: false,
+};
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/app/tasks",
@@ -72,7 +97,7 @@ describe("career task management", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderTasks();
 
-    expect(await screen.findByText("No tasks match these filters.")).toBeVisible();
+    expect(await screen.findByText("No tasks yet")).toBeVisible();
     fireEvent.click(await screen.findByRole("button", { name: "Add task" }));
     fireEvent.change(screen.getByLabelText("Task title"), {
       target: { value: "Send a follow-up" },
@@ -103,20 +128,9 @@ describe("career task management", () => {
   it("highlights overdue tasks and lets a user complete them", async () => {
     let taskStatus = "pending";
     const task = {
-      id: "task-2",
-      application_id: null,
-      title: "Call recruiter",
-      description: null,
-      type: "follow_up_call",
-      priority: "medium",
-      due_at: "2020-01-01T12:00:00Z",
-      timezone: "UTC",
+      ...overdueTask,
       status: taskStatus,
-      completed_at: null,
-      created_at: "2026-12-16T00:00:00Z",
-      updated_at: "2026-12-16T00:00:00Z",
       overdue: taskStatus !== "completed",
-      due_today: false,
     };
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -153,6 +167,280 @@ describe("career task management", () => {
             String(url).endsWith("/tasks/task-2") &&
             init?.method === "PATCH" &&
             JSON.parse(String(init.body)).status === "completed",
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it("shows task context and reopens a completed task", async () => {
+    const linkedTask = {
+      id: "task-linked",
+      application_id: "application-1",
+      title: "Send portfolio",
+      description: "Include the latest case studies.",
+      type: "follow_up_email",
+      priority: "high",
+      due_at: "2020-01-01T12:00:00Z",
+      timezone: "UTC",
+      status: "pending",
+      completed_at: null,
+      created_at: "2026-12-16T00:00:00Z",
+      updated_at: "2026-12-16T00:00:00Z",
+      overdue: true,
+      due_today: false,
+    };
+    const completedTask = {
+      id: "task-general",
+      application_id: null,
+      title: "Update resume",
+      description: null,
+      type: "other",
+      priority: "low",
+      due_at: null,
+      timezone: null,
+      status: "completed",
+      completed_at: "2026-12-16T00:00:00Z",
+      created_at: "2026-12-15T00:00:00Z",
+      updated_at: "2026-12-16T00:00:00Z",
+      overdue: false,
+      due_today: false,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
+      }
+      if (url.endsWith("/dashboard")) {
+        return jsonResponse({
+          overdue_task_count: 1,
+          tasks_due_today_count: 0,
+          upcoming_task_count: 0,
+        });
+      }
+      if (url.includes("/tasks?")) {
+        return jsonResponse({
+          items: [linkedTask, completedTask],
+          total: 2,
+          page: 1,
+          page_size: 20,
+        });
+      }
+      if (url.endsWith("/tasks/task-general") && init?.method === "PATCH") {
+        return jsonResponse({
+          ...completedTask,
+          status: JSON.parse(String(init.body)).status,
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderTasks();
+
+    const list = await screen.findByRole("region", { name: "Tasks" });
+    expect(await within(list).findByText("Send portfolio")).toBeVisible();
+    expect(within(list).getByText("Application task")).toBeVisible();
+    expect(within(list).getByText("General task")).toBeVisible();
+    expect(within(list).getByText("Overdue")).toBeVisible();
+    expect(within(list).getByText("High priority")).toBeVisible();
+    expect(within(list).getByText("Low priority")).toBeVisible();
+    expect(within(list).getByText("Completed")).toBeVisible();
+    expect(
+      within(list).getByRole("link", { name: "View application" }),
+    ).toHaveAttribute("href", "/app/applications/application-1");
+
+    fireEvent.click(within(list).getByRole("button", { name: "Reopen" }));
+
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            String(url).endsWith("/tasks/task-general") &&
+            init?.method === "PATCH" &&
+            JSON.parse(String(init.body)).status === "pending",
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it("filters tasks and shows a filtered empty state", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
+      }
+      if (url.endsWith("/dashboard")) {
+        return jsonResponse({
+          overdue_task_count: 1,
+          tasks_due_today_count: 0,
+          upcoming_task_count: 0,
+        });
+      }
+      if (url.includes("/tasks?")) {
+        if (url.includes("status=completed")) {
+          return jsonResponse({ items: [], total: 0, page: 1, page_size: 20 });
+        }
+        return jsonResponse({
+          items: [overdueTask],
+          total: 1,
+          page: 1,
+          page_size: 20,
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderTasks();
+
+    expect(await screen.findByText("Call recruiter")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Filter tasks by status"), {
+      target: { value: "completed" },
+    });
+
+    expect(
+      await screen.findByText("No tasks match these filters."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Clear task status filter" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+
+    expect(await screen.findByText("Call recruiter")).toBeVisible();
+  });
+
+  it("asks for confirmation before deleting a task", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
+      }
+      if (url.endsWith("/dashboard")) {
+        return jsonResponse({
+          overdue_task_count: 1,
+          tasks_due_today_count: 0,
+          upcoming_task_count: 0,
+        });
+      }
+      if (url.includes("/tasks?")) {
+        return jsonResponse({
+          items: [overdueTask],
+          total: 1,
+          page: 1,
+          page_size: 20,
+        });
+      }
+      if (url.endsWith("/tasks/task-2") && init?.method === "DELETE") {
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderTasks();
+
+    const list = await screen.findByRole("region", { name: "Tasks" });
+    fireEvent.click(await within(list).findByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Delete this task?")).toBeVisible();
+    expect(screen.getByText(/will be permanently removed/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Delete task" }));
+
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            String(url).endsWith("/tasks/task-2") && init?.method === "DELETE",
+        ),
+      ).toBe(true);
+    });
+  });
+});
+
+describe("career contact management", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("searches contacts, shows application associations, and confirms deletion", async () => {
+    const contact = {
+      id: "contact-1",
+      full_name: "Jamie Recruiter",
+      role: "Recruiter",
+      company_id: null,
+      company_name: "Acme",
+      email: "jamie@acme.example",
+      phone: null,
+      linkedin_url: null,
+      profile_url: null,
+      notes: null,
+      created_at: "2026-12-15T00:00:00Z",
+      updated_at: "2026-12-15T00:00:00Z",
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
+      }
+      if (url.endsWith("/contacts/contact-1/applications")) {
+        return jsonResponse({
+          items: [
+            {
+              id: "application-1",
+              job_title: "Backend Engineer",
+              company: { name: "Acme" },
+            },
+          ],
+          total: 1,
+          page: 1,
+          page_size: 20,
+        });
+      }
+      if (url.includes("/contacts?")) {
+        return jsonResponse({
+          items: [contact],
+          total: 1,
+          page: 1,
+          page_size: 20,
+        });
+      }
+      if (url.endsWith("/contacts/contact-1") && init?.method === "DELETE") {
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderContacts();
+
+    expect(await screen.findByText("Jamie Recruiter")).toBeVisible();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), {
+      target: { value: "Acme" },
+    });
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(([url]) =>
+          String(url).includes(`/contacts?page=1&page_size=20&search=Acme`),
+        ),
+      ).toBe(true);
+    });
+
+    expect(await screen.findByText("Jamie Recruiter")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Applications" }));
+
+    expect(await screen.findByText("Backend Engineer · Acme")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Backend Engineer · Acme" }),
+    ).toHaveAttribute("href", "/app/applications/application-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Delete this contact?")).toBeVisible();
+    expect(screen.getByText(/will be removed from your contacts/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Delete contact" }));
+
+    await waitFor(() => {
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            String(url).endsWith("/contacts/contact-1") &&
+            init?.method === "DELETE",
         ),
       ).toBe(true);
     });

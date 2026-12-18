@@ -112,7 +112,7 @@ function Dialog({
         aria-labelledby={titleId}
         aria-modal="true"
         className={cn(
-          "relative z-10 w-full rounded-xl border border-border bg-white p-6 focus:outline-none",
+          "relative z-10 max-h-[calc(100dvh-2rem)] w-full overflow-y-auto overscroll-contain rounded-xl border border-border bg-white p-6 focus:outline-none",
           SIZE_CLASSES[size],
           className,
         )}

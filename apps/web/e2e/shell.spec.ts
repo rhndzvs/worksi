@@ -55,7 +55,7 @@ test("authenticated shell: login, navigation, and mobile drawer accessibility", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/applications");
   await expect(
-    page.getByRole("heading", { name: "Applications" }),
+    page.getByRole("heading", { name: "Applications", exact: true }),
   ).toBeVisible();
   await expect(page.locator("aside")).toBeHidden();
 
@@ -87,7 +87,9 @@ test("authenticated shell: login, navigation, and mobile drawer accessibility", 
   await dialog.getByRole("link", { name: "Tasks" }).click();
   await expect(page).toHaveURL(/\/app\/tasks$/);
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Tasks", exact: true }),
+  ).toBeVisible();
 
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
