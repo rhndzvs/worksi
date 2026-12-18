@@ -14,7 +14,6 @@ import {
   Clock,
   ExternalLink,
   ListTodo,
-  Loader2,
   Mail,
   Pencil,
   Phone,
@@ -24,11 +23,13 @@ import {
   SearchX,
   Trash2,
   Users,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ErrorState } from "@/components/shared/error-state";
+import { FilterChip } from "@/components/shared/filter-chip";
+import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -72,18 +73,7 @@ function message(error: unknown, fallback: string): string {
 }
 
 function PageLoading({ label }: { label: string }) {
-  return (
-    <div
-      className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-12"
-      role="status"
-    >
-      <Loader2
-        aria-hidden="true"
-        className="size-4 animate-spin text-secondary"
-      />
-      <p className="text-sm text-secondary">{label}</p>
-    </div>
-  );
+  return <LoadingState label={label} />;
 }
 
 function PageError({
@@ -95,27 +85,7 @@ function PageError({
   onRetry: () => void;
   retrying: boolean;
 }) {
-  return (
-    <div
-      className="rounded-xl border border-border bg-white px-6 py-10 text-center"
-      role="alert"
-    >
-      <h2 className="text-base font-semibold text-foreground">{message}</h2>
-      <p className="mt-1.5 text-sm leading-6 text-secondary">
-        Please check your connection and try again.
-      </p>
-      <Button
-        className="mt-4"
-        loading={retrying}
-        onClick={onRetry}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        Try again
-      </Button>
-    </div>
-  );
+  return <ErrorState onRetry={onRetry} retrying={retrying} title={message} />;
 }
 
 function FilterField({
@@ -137,30 +107,6 @@ function FilterField({
       </label>
       {children}
     </div>
-  );
-}
-
-function FilterChip({
-  label,
-  onRemove,
-  removeLabel,
-}: {
-  label: string;
-  onRemove: () => void;
-  removeLabel: string;
-}) {
-  return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary/20 bg-primary-light py-1 pl-2.5 pr-1 text-xs font-medium text-primary">
-      <span className="max-w-[220px] truncate">{label}</span>
-      <button
-        aria-label={removeLabel}
-        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        onClick={onRemove}
-        type="button"
-      >
-        <X aria-hidden="true" className="size-3" />
-      </button>
-    </span>
   );
 }
 

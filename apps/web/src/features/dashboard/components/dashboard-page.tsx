@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { BriefcaseBusiness, Loader2, Plus } from "lucide-react";
+import { BriefcaseBusiness, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ErrorState } from "@/components/shared/error-state";
+import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
 import { PageHeader } from "@/components/shared/page-header";
 import { apiRequest } from "../../auth/lib/api";
@@ -62,40 +64,16 @@ export function DashboardPage() {
         title="Dashboard"
       />
 
-      {query.isLoading && (
-        <div
-          className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-12"
-          role="status"
-        >
-          <Loader2
-            aria-hidden="true"
-            className="size-4 animate-spin text-secondary"
-          />
-          <p className="text-sm text-secondary">Loading dashboard...</p>
-        </div>
-      )}
+      {query.isLoading && <LoadingState label="Loading dashboard..." />}
 
       {query.isError && (
-        <div
-          className="rounded-xl border border-border bg-white px-6 py-10 text-center"
-          role="alert"
-        >
-          <h2 className="text-base font-semibold text-foreground">
-            Unable to load your dashboard.
-          </h2>
-          <p className="mt-1.5 text-sm leading-6 text-secondary">
-            Please check your connection and try again.
-          </p>
-          <Button
-            className="mt-4"
-            loading={query.isFetching}
-            onClick={() => query.refetch()}
-            size="sm"
-            variant="outline"
-          >
-            Try again
-          </Button>
-        </div>
+        <ErrorState
+          onRetry={() => {
+            void query.refetch();
+          }}
+          retrying={query.isFetching}
+          title="Unable to load your dashboard."
+        />
       )}
 
       {query.isSuccess && data && (

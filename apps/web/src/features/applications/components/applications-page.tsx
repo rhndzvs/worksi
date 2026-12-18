@@ -9,15 +9,16 @@ import {
   ChevronRight,
   Columns3,
   List,
-  Loader2,
   Plus,
   Search,
   SearchX,
-  X,
 } from "lucide-react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ErrorState } from "@/components/shared/error-state";
+import { FilterChip } from "@/components/shared/filter-chip";
+import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -123,18 +124,7 @@ function ApplicationEmptyState({
 }
 
 function ApplicationLoadingState() {
-  return (
-    <div
-      className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-12"
-      role="status"
-    >
-      <Loader2
-        aria-hidden="true"
-        className="size-4 animate-spin text-secondary"
-      />
-      <p className="text-sm text-secondary">Loading applications...</p>
-    </div>
-  );
+  return <LoadingState label="Loading applications..." />;
 }
 
 function ApplicationErrorState({
@@ -145,51 +135,11 @@ function ApplicationErrorState({
   onRetry: () => void;
 }) {
   return (
-    <div
-      className="rounded-xl border border-border bg-white px-6 py-10 text-center"
-      role="alert"
-    >
-      <h2 className="text-base font-semibold text-foreground">
-        Unable to load applications.
-      </h2>
-      <p className="mt-1.5 text-sm leading-6 text-secondary">
-        Please check your connection and try again.
-      </p>
-      <Button
-        className="mt-4"
-        loading={isRetrying}
-        onClick={onRetry}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        Try again
-      </Button>
-    </div>
-  );
-}
-
-function ActiveFilterChip({
-  label,
-  onRemove,
-  removeLabel,
-}: {
-  label: string;
-  onRemove: () => void;
-  removeLabel: string;
-}) {
-  return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary/20 bg-primary-light py-1 pl-2.5 pr-1 text-xs font-medium text-primary">
-      <span className="max-w-[220px] truncate">{label}</span>
-      <button
-        aria-label={removeLabel}
-        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        onClick={onRemove}
-        type="button"
-      >
-        <X aria-hidden="true" className="size-3" />
-      </button>
-    </span>
+    <ErrorState
+      onRetry={onRetry}
+      retrying={isRetrying}
+      title="Unable to load applications."
+    />
   );
 }
 
@@ -454,7 +404,7 @@ export function ApplicationsPage() {
               Active filters
             </span>
             {search.trim() && (
-              <ActiveFilterChip
+              <FilterChip
                 label={`Search: ${search.trim()}`}
                 onRemove={() => {
                   setPage(1);
@@ -464,7 +414,7 @@ export function ApplicationsPage() {
               />
             )}
             {status && (
-              <ActiveFilterChip
+              <FilterChip
                 label={`Status: ${statusLabel(status)}`}
                 onRemove={() => {
                   setPage(1);
@@ -474,7 +424,7 @@ export function ApplicationsPage() {
               />
             )}
             {employmentType && (
-              <ActiveFilterChip
+              <FilterChip
                 label={`Employment: ${employmentLabel(employmentType)}`}
                 onRemove={() => {
                   setPage(1);
@@ -484,7 +434,7 @@ export function ApplicationsPage() {
               />
             )}
             {workArrangement && (
-              <ActiveFilterChip
+              <FilterChip
                 label={`Work arrangement: ${workArrangementLabel(workArrangement)}`}
                 onRemove={() => {
                   setPage(1);

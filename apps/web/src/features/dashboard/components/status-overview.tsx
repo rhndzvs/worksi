@@ -32,19 +32,7 @@ const STATUS_GROUPS = [
   statuses: readonly ApplicationStatus[];
 }[];
 
-const STATUS_BAR_CLASSES: Record<ApplicationStatus, string> = {
-  saved: "bg-slate-400",
-  applied: "bg-blue-500",
-  screening: "bg-violet-500",
-  interview: "bg-indigo-500",
-  assessment: "bg-warning",
-  offer: "bg-success",
-  hired: "bg-emerald-600",
-  rejected: "bg-error",
-  withdrawn: "bg-slate-500",
-  expired: "bg-slate-300",
-  archived: "bg-slate-600",
-};
+import { STATUS_DOT_CLASSES } from "../../applications/components/status-badge";
 
 export function StatusOverview({
   statusCounts,
@@ -99,7 +87,7 @@ export function StatusOverview({
                 <span
                   className={cn(
                     "block h-full",
-                    STATUS_BAR_CLASSES[status],
+                    STATUS_DOT_CLASSES[status],
                   )}
                   key={status}
                   style={{
@@ -129,7 +117,7 @@ export function StatusOverview({
                           aria-hidden="true"
                           className={cn(
                             "size-2 shrink-0 rounded-full",
-                            STATUS_BAR_CLASSES[status],
+                            STATUS_DOT_CLASSES[status],
                           )}
                         />
                         <span className="truncate">{statusLabel(status)}</span>

@@ -5,6 +5,7 @@ import {
   ListChecks,
 } from "lucide-react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 
 const principles = [
   {
@@ -41,17 +42,14 @@ export default function HomePage() {
           </span>
           <span className="text-base font-semibold tracking-tight">worksi</span>
         </a>
-        <nav aria-label="Account" className="flex items-center gap-4">
+        <nav aria-label="Account" className="flex items-center gap-2 sm:gap-4">
           <Link
-            className="text-sm font-medium text-secondary hover:text-foreground"
+            className="inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-medium text-secondary transition-colors hover:text-foreground"
             href="/login"
           >
             Sign in
           </Link>
-          <Link
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
-            href="/register"
-          >
+          <Link className={buttonVariants({ size: "md" })} href="/register">
             Create account
           </Link>
         </nav>
@@ -77,7 +75,7 @@ export default function HomePage() {
             next steps in one calm, organized place.
           </p>
           <a
-            className="mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+            className={`${buttonVariants({ size: "lg" })} mt-8`}
             href="#why-worksi"
           >
             Get to know Worksi

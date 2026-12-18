@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
+import { ErrorState } from "@/components/shared/error-state";
+import { FormField } from "@/components/shared/form-field";
+import { LoadingState } from "@/components/shared/loading-state";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -256,51 +258,25 @@ export function ApplicationForm({ applicationId }: { applicationId?: string }) {
   }
 
   if (editing && applicationQuery.isLoading) {
-    return (
-      <div
-        className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-12"
-        role="status"
-      >
-        <Loader2
-          aria-hidden="true"
-          className="size-4 animate-spin text-secondary"
-        />
-        <p className="text-sm text-secondary">Loading application...</p>
-      </div>
-    );
+    return <LoadingState label="Loading application..." />;
   }
   if (editing && (applicationQuery.isError || !applicationQuery.data)) {
     return (
-      <div
-        className="rounded-xl border border-border bg-white px-6 py-10 text-center"
-        role="alert"
-      >
-        <h2 className="text-base font-semibold text-foreground">
-          Unable to load this application.
-        </h2>
-        <p className="mt-1.5 text-sm leading-6 text-secondary">
-          Please check your connection and try again.
-        </p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Button
-            loading={applicationQuery.isFetching}
-            onClick={() => {
-              void applicationQuery.refetch();
-            }}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            Try again
-          </Button>
+      <ErrorState
+        actions={
           <Link
             className={buttonVariants({ size: "sm", variant: "outline" })}
             href="/app/applications"
           >
             Back to applications
           </Link>
-        </div>
-      </div>
+        }
+        onRetry={() => {
+          void applicationQuery.refetch();
+        }}
+        retrying={applicationQuery.isFetching}
+        title="Unable to load this application."
+      />
     );
   }
 
@@ -621,47 +597,3 @@ function FormSection({
   );
 }
 
-function FormField({
-  children,
-  className,
-  description,
-  error,
-  id,
-  label,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  description?: string;
-  error?: string;
-  id: string;
-  label: string;
-}) {
-  return (
-    <div className={className}>
-      <label
-        className="mb-1.5 block text-sm font-medium text-foreground"
-        htmlFor={id}
-      >
-        {label}
-      </label>
-      {children}
-      {description && (
-        <p
-          className="mt-1.5 text-xs leading-5 text-secondary"
-          id={`${id}-description`}
-        >
-          {description}
-        </p>
-      )}
-      {error && (
-        <p
-          className="mt-1.5 text-xs font-medium text-error"
-          id={`${id}-error`}
-          role="alert"
-        >
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}

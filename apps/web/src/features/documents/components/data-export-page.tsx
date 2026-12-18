@@ -1,7 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Download } from "lucide-react";
 import { useState } from "react";
+import { ErrorState } from "@/components/shared/error-state";
+import { LoadingState } from "@/components/shared/loading-state";
+import { PageContainer } from "@/components/shared/page-container";
+import { PageHeader } from "@/components/shared/page-header";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useAuth } from "../../auth/components/auth-provider";
 import { ApiError, apiDownload, apiRequest, saveDownload } from "../../auth/lib/api";
 import {
@@ -14,12 +21,14 @@ function message(error: unknown): string {
   return error instanceof ApiError ? error.message : "Unable to prepare this export.";
 }
 
+type ExportAction = "all" | "selected" | null;
+
 export function DataExportPage() {
   const { csrfToken } = useAuth();
   const [selected, setSelected] = useState<ExportDataset[]>(
     EXPORT_DATASETS.map(([dataset]) => dataset),
   );
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<ExportAction>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const catalog = useQuery<ExportCatalog>({
@@ -28,6 +37,7 @@ export function DataExportPage() {
     retry: false,
   });
   const datasets = catalog.data?.datasets ?? [];
+  const pending = pendingAction !== null;
 
   function toggle(dataset: ExportDataset) {
     setSelected((current) =>
@@ -39,7 +49,7 @@ export function DataExportPage() {
     setNotice(null);
   }
 
-  async function exportSelection(values: ExportDataset[]) {
+  async function exportSelection(values: ExportDataset[], action: ExportAction) {
     if (!csrfToken) {
       setError("Your session has expired. Please sign in again.");
       return;
@@ -48,7 +58,7 @@ export function DataExportPage() {
       setError("Select at least one data category to export.");
       return;
     }
-    setPending(true);
+    setPendingAction(action);
     setError(null);
     setNotice(null);
     try {
@@ -65,73 +75,110 @@ export function DataExportPage() {
     } catch (reason) {
       setError(message(reason));
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   }
 
-  return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-10 sm:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Data export</h1>
-      <p className="mt-2 text-sm text-secondary">
-        Download a copy of the career information saved in your account.
-        Documents themselves are not included in CSV exports.
-      </p>
+  function exportAll() {
+    const values = datasets.map(({ id }) => id);
+    setSelected(values);
+    void exportSelection(values, "all");
+  }
 
-      {error && <p className="mt-5 text-sm text-error" role="alert">{error}</p>}
-      {notice && <p className="mt-5 text-sm text-success" role="status">{notice}</p>}
-      {catalog.isLoading && <p className="mt-6 text-sm text-secondary" role="status">Loading export options...</p>}
-      {catalog.isError && <p className="mt-6 text-sm text-error" role="alert">Unable to load export options.</p>}
+  return (
+    <PageContainer className="space-y-6 sm:space-y-8" width="default">
+      <PageHeader
+        description="Download a copy of the career information saved in your account. Documents themselves are not included in CSV exports."
+        title="Data export"
+      />
+
+      {error && (
+        <p
+          className="rounded-lg border border-error/20 bg-error-background px-3 py-2 text-sm text-error"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p
+          className="rounded-lg border border-success/20 bg-success-background px-3 py-2 text-sm text-success"
+          role="status"
+        >
+          {notice}
+        </p>
+      )}
+
+      {catalog.isLoading && <LoadingState label="Loading export options..." />}
+      {catalog.isError && (
+        <ErrorState
+          onRetry={() => {
+            void catalog.refetch();
+          }}
+          retrying={catalog.isFetching}
+          title="Unable to load export options."
+        />
+      )}
 
       {catalog.isSuccess && (
         <>
-          <fieldset className="mt-6 rounded-lg border border-border bg-white p-5">
-            <legend className="px-1 text-sm font-semibold">Choose data to export</legend>
-            <p className="mb-4 text-sm text-secondary">
-              One category downloads as CSV. Multiple categories download as one ZIP containing separate CSV files.
-            </p>
-            <div className="divide-y divide-border">
-              {datasets.map(({ id, description }) => {
-                const label = EXPORT_DATASETS.find(([value]) => value === id)?.[1] ?? id;
-                return (
-                  <label className="flex cursor-pointer gap-3 py-3" key={id}>
-                    <input
-                      checked={selected.includes(id)}
-                      className="mt-1 accent-primary"
-                      onChange={() => toggle(id)}
-                      type="checkbox"
-                    />
-                    <span>
-                      <span className="block text-sm font-medium">{label}</span>
-                      <span className="mt-1 block text-sm text-secondary">{description}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-          <div className="mt-5 flex flex-wrap justify-end gap-3">
-            <button
-              className="min-h-10 rounded-md border border-border px-4 text-sm font-medium hover:bg-subtle"
+          <Card className="p-4 sm:p-6">
+            <fieldset>
+              <legend className="text-base font-semibold text-foreground">
+                Choose data to export
+              </legend>
+              <p className="mt-1 text-sm text-secondary">
+                One category downloads as CSV. Multiple categories download as one ZIP
+                containing separate CSV files.
+              </p>
+              <div className="mt-4 divide-y divide-border">
+                {datasets.map(({ id, description }) => {
+                  const label = EXPORT_DATASETS.find(([value]) => value === id)?.[1] ?? id;
+                  return (
+                    <label className="flex cursor-pointer gap-3 py-3" key={id}>
+                      <input
+                        checked={selected.includes(id)}
+                        className="mt-1 size-4 accent-primary"
+                        onChange={() => toggle(id)}
+                        type="checkbox"
+                      />
+                      <span>
+                        <span className="block text-sm font-medium text-foreground">
+                          {label}
+                        </span>
+                        <span className="mt-1 block text-sm text-secondary">
+                          {description}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          </Card>
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button
               disabled={pending || !csrfToken}
-              onClick={() => {
-                setSelected(datasets.map(({ id }) => id));
-                void exportSelection(datasets.map(({ id }) => id));
-              }}
+              loading={pendingAction === "all"}
+              onClick={exportAll}
               type="button"
+              variant="outline"
             >
-              {pending && selected.length === datasets.length ? "Preparing..." : "Export all data"}
-            </button>
-            <button
-              className="min-h-10 rounded-md bg-primary px-4 text-sm font-medium text-white hover:bg-primary-hover disabled:opacity-60"
+              <Download aria-hidden="true" className="size-4" />
+              {pendingAction === "all" ? "Preparing..." : "Export all data"}
+            </Button>
+            <Button
               disabled={pending || selected.length === 0 || !csrfToken}
-              onClick={() => void exportSelection(selected)}
+              loading={pendingAction === "selected"}
+              onClick={() => void exportSelection(selected, "selected")}
               type="button"
             >
-              {pending ? "Preparing export..." : "Export selected"}
-            </button>
+              <Download aria-hidden="true" className="size-4" />
+              {pendingAction === "selected" ? "Preparing export..." : "Export selected"}
+            </Button>
           </div>
         </>
       )}
-    </main>
+    </PageContainer>
   );
 }

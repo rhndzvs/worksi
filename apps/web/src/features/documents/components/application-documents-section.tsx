@@ -1,7 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Download, Plus, Upload } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FormField } from "@/components/shared/form-field";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "../../auth/components/auth-provider";
 import { ApiError, apiDownload, apiRequest, saveDownload } from "../../auth/lib/api";
 import {
@@ -41,6 +47,7 @@ export function ApplicationDocumentsSection({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<CareerDocument | null>(null);
   const base = `/applications/${applicationId}/documents`;
 
   const documents = useQuery<ApplicationDocumentList>({
@@ -104,6 +111,7 @@ export function ApplicationDocumentsSection({
       });
     },
     onSuccess: async () => {
+      setRemoving(null);
       setError(null);
       await invalidateDocuments();
     },
@@ -130,7 +138,7 @@ export function ApplicationDocumentsSection({
     }
   }
 
-  function submitUpload(event: React.FormEvent<HTMLFormElement>) {
+  function submitUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     if (!(selectedFile instanceof File) || selectedFile.size === 0) {
@@ -163,57 +171,80 @@ export function ApplicationDocumentsSection({
       className="mt-10 border-t border-border pt-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold" id="application-documents-heading">
+        <h2 className="text-lg font-semibold text-foreground" id="application-documents-heading">
           Documents
         </h2>
-        <button
-          className="min-h-9 rounded-md border border-border px-3 text-sm font-medium hover:bg-subtle disabled:opacity-60"
+        <Button
           disabled={!csrfToken}
           onClick={() => {
             setFormOpen((value) => !value);
             setError(null);
           }}
+          size="sm"
           type="button"
+          variant={formOpen ? "outline" : "primary"}
         >
+          <Plus aria-hidden="true" className="size-4" />
           {formOpen ? "Close document options" : "Add document"}
-        </button>
+        </Button>
       </div>
-      {error && <p className="mt-3 text-sm text-error" role="alert">{error}</p>}
-      {documents.isLoading && <p className="mt-3 text-sm text-secondary" role="status">Loading documents...</p>}
-      {documents.isError && <p className="mt-3 text-sm text-error" role="alert">Unable to load application documents.</p>}
+      {error && (
+        <p
+          className="mt-3 rounded-lg border border-error/20 bg-error-background px-3 py-2 text-sm text-error"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
+      {documents.isLoading && (
+        <p className="mt-3 flex items-center gap-2 text-sm text-secondary" role="status">
+          Loading documents...
+        </p>
+      )}
+      {documents.isError && (
+        <p className="mt-3 text-sm text-error" role="alert">
+          Unable to load application documents.
+        </p>
+      )}
       {documents.isSuccess && associated.length === 0 && (
-        <p className="mt-3 text-sm text-secondary">No documents associated with this application.</p>
+        <p className="mt-3 text-sm text-secondary">
+          No documents associated with this application.
+        </p>
       )}
       {associated.length > 0 && (
         <ul className="mt-3 divide-y divide-border">
           {associated.map((document) => (
-            <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={document.id}>
+            <li
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+              key={document.id}
+            >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{document.title}</span>
+                <span className="block truncate text-sm font-medium text-foreground">
+                  {document.title}
+                </span>
                 <span className="block break-all text-xs text-secondary">
                   {document.original_filename} · {formatSize(document.file_size)}
                 </span>
               </span>
-              <span className="flex gap-3">
-                <button
-                  className="text-sm text-primary disabled:opacity-60"
+              <span className="flex flex-wrap items-center gap-2">
+                <Button
                   disabled={downloading === document.id}
                   onClick={() => void download(document)}
+                  size="sm"
                   type="button"
+                  variant="outline"
                 >
+                  <Download aria-hidden="true" className="size-4" />
                   {downloading === document.id ? "Downloading..." : "Download"}
-                </button>
-                <button
-                  className="text-sm text-error"
-                  onClick={() => {
-                    if (window.confirm(`Remove "${document.title}" from this application?`)) {
-                      disassociate.mutate(document);
-                    }
-                  }}
+                </Button>
+                <Button
+                  onClick={() => setRemoving(document)}
+                  size="sm"
                   type="button"
+                  variant="destructive-outline"
                 >
                   Remove link
-                </button>
+                </Button>
               </span>
             </li>
           ))}
@@ -221,9 +252,9 @@ export function ApplicationDocumentsSection({
       )}
 
       {formOpen && (
-        <div className="mt-4 grid gap-5 rounded-lg border border-border bg-white p-4">
+        <div className="mt-4 grid gap-5 rounded-xl border border-border bg-white p-4 sm:p-5">
           <form
-            className="grid gap-3 sm:grid-cols-[1fr_auto]"
+            className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
               if (!selectedDocument) {
@@ -233,96 +264,124 @@ export function ApplicationDocumentsSection({
               associate.mutate(selectedDocument);
             }}
           >
-            <label className="text-sm font-medium">
-              Associate an existing document
-              <input
-                className="mt-2 min-h-10 w-full rounded-md border border-border px-3 text-sm font-normal"
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search by title or filename"
-                value={search}
-              />
-              <select
-                aria-label="Existing document"
-                className="mt-2 min-h-10 w-full rounded-md border border-border bg-white px-3 text-sm font-normal"
-                onChange={(event) => setSelectedDocument(event.target.value)}
-                value={selectedDocument}
-              >
-                <option value="">Select a document</option>
-                {options.map((document) => (
-                  <option key={document.id} value={document.id}>
-                    {document.title} — {document.original_filename}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="min-h-10 self-end rounded-md border border-border px-3 text-sm disabled:opacity-60"
-              disabled={!selectedDocument || associate.isPending || !csrfToken}
+            <FormField id="application-document-existing" label="Existing document">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Input
+                  aria-label="Search documents"
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search by title or filename"
+                  type="search"
+                  value={search}
+                />
+                <Select
+                  aria-label="Existing document"
+                  id="application-document-existing"
+                  onChange={(event) => setSelectedDocument(event.target.value)}
+                  value={selectedDocument}
+                >
+                  <option value="">Select a document</option>
+                  {options.map((document) => (
+                    <option key={document.id} value={document.id}>
+                      {document.title} — {document.original_filename}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </FormField>
+            <Button
+              disabled={!selectedDocument || !csrfToken}
+              loading={associate.isPending}
               type="submit"
+              variant="outline"
             >
               {associate.isPending ? "Associating..." : "Associate document"}
-            </button>
+            </Button>
           </form>
 
           <form
-            className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2"
+            className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2"
             onSubmit={submitUpload}
           >
-            <p className="text-sm font-semibold sm:col-span-2">Or upload and associate a new document</p>
-            <label className="text-sm font-medium">
-              File
+            <h3 className="text-sm font-semibold text-foreground sm:col-span-2">
+              Or upload and associate a new document
+            </h3>
+            <FormField
+              className="sm:col-span-2"
+              description={`PDF, DOCX, DOC, TXT, PNG, JPG, or JPEG · up to ${formatSize(uploadLimit)}`}
+              id="application-document-upload-file"
+              label="Document file"
+            >
               <input
                 accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg"
                 aria-label="Document file"
-                className="mt-2 block w-full text-sm text-secondary"
+                className="block w-full text-sm text-secondary file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-border file:bg-white file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-subtle"
+                id="application-document-upload-file"
                 name="file"
                 onChange={(event) => setSelectedFile(event.currentTarget.files?.[0] ?? null)}
                 required
                 type="file"
               />
-              <span className="mt-1 block text-xs text-secondary">
-                PDF, DOCX, DOC, TXT, PNG, JPG, or JPEG · up to {formatSize(uploadLimit)}
-              </span>
-            </label>
-            <label className="text-sm font-medium">
-              Title (optional)
-              <input
-                className="mt-2 min-h-10 w-full rounded-md border border-border px-3 text-sm"
+            </FormField>
+            <FormField id="application-document-upload-title" label="Title (optional)">
+              <Input
+                id="application-document-upload-title"
                 maxLength={160}
                 name="title"
               />
-            </label>
-            <label className="text-sm font-medium">
-              Category
-              <select
-                className="mt-2 min-h-10 w-full rounded-md border border-border bg-white px-3 text-sm"
+            </FormField>
+            <FormField id="application-document-upload-category" label="Category">
+              <Select
                 defaultValue="resume"
+                id="application-document-upload-category"
                 name="category"
               >
                 {DOCUMENT_CATEGORIES.map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
-              </select>
-            </label>
-            <label className="text-sm font-medium">
-              Description (optional)
-              <input
-                className="mt-2 min-h-10 w-full rounded-md border border-border px-3 text-sm"
+              </Select>
+            </FormField>
+            <FormField
+              className="sm:col-span-2"
+              id="application-document-upload-description"
+              label="Description (optional)"
+            >
+              <Input
+                id="application-document-upload-description"
                 name="description"
               />
-            </label>
+            </FormField>
             <div className="flex justify-end sm:col-span-2">
-              <button
-                className="min-h-10 rounded-md bg-primary px-4 text-sm font-medium text-white disabled:opacity-60"
-                disabled={upload.isPending || !csrfToken}
+              <Button
+                disabled={!csrfToken}
+                loading={upload.isPending}
                 type="submit"
               >
+                <Upload aria-hidden="true" className="size-4" />
                 {upload.isPending ? "Uploading..." : "Upload and associate"}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        confirmDisabled={!csrfToken}
+        confirmLabel="Remove link"
+        description={
+          <>
+            This removes the link between “{removing?.title}” and this application. The
+            document stays in your library.
+          </>
+        }
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) disassociate.mutate(removing);
+        }}
+        open={removing !== null}
+        pending={disassociate.isPending}
+        pendingLabel="Removing..."
+        title="Remove document link?"
+      />
     </section>
   );
 }

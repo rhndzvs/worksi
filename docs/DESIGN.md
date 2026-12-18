@@ -184,6 +184,10 @@ Reusable UI lives in three layers:
 | `PageContainer` | Optional `<main>` wrapper for authenticated pages with responsive padding and `narrow` / `default` / `wide` widths. |
 | `PageHeader` | Consistent page title, optional eyebrow, description, title add-on, and action area. |
 | `EmptyState` | Centered, helpful empty state with optional icon and next action. |
+| `LoadingState` | Standard card-level loading placeholder with a spinner and polite `role="status"` announcement. |
+| `ErrorState` | Standard card-level error placeholder with optional retry (`Try again`) and extra actions, announced with `role="alert"`. |
+| `FilterChip` | Removable chip summarizing one active filter, used by the applications, tasks, and contacts pages. |
+| `FormField` | Shared label, helper text, and error wrapper used by all feature forms. |
 | `ConfirmDialog` | Destructive/confirmation dialog built on `Dialog` and `Button`, with pending and error states. |
 
 ### Buttons
@@ -218,7 +222,9 @@ Buttons should have clear labels, consistent sizing, and 40px default height (44
 
 ### Feature Components
 
-Application status badges, Kanban columns, application-specific forms, and feature sections stay inside their feature folders. They should compose the primitives above instead of duplicating base styles. During Stage 1, shared primitives and the shell are established first; feature pages are intentionally not redesigned yet and can migrate to `PageContainer`, `PageHeader`, and the other primitives in later stages.
+Application status badges, Kanban columns, application-specific forms, and feature sections stay inside their feature folders. They compose the primitives and shared components above instead of duplicating base styles. All feature pages use `PageContainer` and `PageHeader` for page framing, and shared `LoadingState`/`ErrorState`/`EmptyState` for non-happy paths.
+
+`STATUS_DOT_CLASSES` in `src/features/applications/components/status-badge.tsx` is the single source of truth for application status dot/bar colors and is reused by the Kanban board and the dashboard status overview.
 
 ## 7. Application Shell and Navigation
 
@@ -271,14 +277,30 @@ The dashboard (`/app`) is the workspace overview for a signed-in user. It compos
 
 The applications area (`/app/applications`, `/app/applications/new`, `/app/applications/[applicationId]`, and `/app/applications/[applicationId]/edit`) uses `PageContainer` (`width="wide"` for the list and detail, `width="default"` for forms), `PageHeader`, `Card`, `Button`, `Input`, `Select`, `Textarea`, `Badge`/`StatusBadge`, `EmptyState`, and `ConfirmDialog`.
 
-- **List and filters:** search, status, employment type, work arrangement, sort field, and sort direction share one filter panel that stays visible in both List and Kanban views. Active filters appear as removable chips with a shared `Clear filters` action. Results summarize the total on the server, and pagination reports the current page and total.
+- **List and filters:** search, status, employment type, work arrangement, sort field, and sort direction share one filter panel that stays visible in both List and Kanban views. Active filters appear as removable shared `FilterChip` items with a shared `Clear filters` action. Results summarize the total on the server, and pagination reports the current page and total.
 - **Saved and applied dates:** `date_saved` and `date_applied` are always shown as distinct values. The table shows separate `Saved` and `Applied` columns, with `Not applied` when no applied date exists; it never displays the saved date as the application date. Kanban cards and detail views use matching labels (`Saved`/`Applied`, `Date saved`/`Date applied`). The create/edit form labels the optional applied date as `Date applied` and notes the saved date when editing.
 - **Table:** the table lives in a focusable horizontal scroll region so small screens remain usable without page overflow. Job title and company wrap, secondary columns collapse progressively at smaller breakpoints, and the edit action keeps an accessible label.
 - **Kanban:** columns are grouped into Active pipeline and Closed and archived, each showing its status name, color dot, and count. Cards show title, company, location, status, next action, the relevant saved or applied date, and a keyboard-accessible status select in addition to drag-and-drop. Status changes announce success or error feedback and refresh application and dashboard queries.
 - **Forms:** sections group Company, Role, Application details, and Compensation. Every field keeps its label, validation message, and `aria-invalid`/`aria-describedby` wiring. Primary and cancel actions are stacked on mobile and aligned to the right on larger screens.
-- **Detail:** the header provides Back, Edit, and Delete actions, with deletion confirmed through `ConfirmDialog`. Details are grouped in a card alongside Status history; career record and document sections follow below.
+- **Detail:** the header provides Back, Edit, and Delete actions, with deletion confirmed through `ConfirmDialog`. Details are grouped in a card alongside Status history; career record and document sections follow below. The detail page uses `PageContainer width="wide"` to match the list.
 
-## 10. Icons
+## 10. Career Management
+
+The Tasks (`/app/tasks`) and Contacts (`/app/contacts`) pages use `PageContainer width="wide"`, `PageHeader`, shared filter fields and `FilterChip` chips, card-based lists, `Dialog` forms built with shared `FormField`, and `ConfirmDialog` for deletion. Tasks also show summary metrics and status/priority/due-date badges. Contacts expand to show related applications and can be filtered by search.
+
+Application detail embeds interview, assessment, task, contact, and activity sections (`src/features/career/components/application-career-sections.tsx`) that reuse the same badges, dialogs, and form fields. Deletion of career records always confirms through `ConfirmDialog`.
+
+## 11. Document Library and Data Export
+
+The Documents page (`/app/documents`) uses `PageContainer width="default"`, `PageHeader`, shared `Input`/`Select`/`Textarea`/`Button` controls, `Card`-based document rows with category `Badge`s, `EmptyState`, `LoadingState`/`ErrorState`, and `ConfirmDialog` for deletion. Upload validation accepts PDF, DOCX, DOC, TXT, PNG, JPG, and JPEG files up to the API-provided size limit.
+
+The Data export page (`/app/data-export`) uses `PageContainer width="default"`, `PageHeader`, a card wrapping a semantic `fieldset` of dataset checkboxes, and primary/outline export actions with pending and disabled states. Feedback uses `role="alert"` error banners and `role="status"` notices.
+
+The application detail document section lets users associate an existing document or upload a new one, and confirms unlinking through `ConfirmDialog`.
+
+Account settings (`/settings`) uses `PageContainer width="narrow"` and `PageHeader`, with profile and password cards sharing the `AuthField` input styling.
+
+## 12. Icons
 
 Use **Lucide React** for interface icons.
 
@@ -293,7 +315,7 @@ Guidelines:
 
 Icons should support recognition and usability, not add decoration.
 
-## 11. Interaction and Feedback
+## 13. Interaction and Feedback
 
 Every interactive element should provide clear feedback.
 
@@ -317,7 +339,7 @@ Every interactive element should provide clear feedback.
 - Make empty states helpful by suggesting the next action.
 - Use `role="status"` for loading/success updates and `role="alert"` for errors where appropriate.
 
-## 12. Responsive Design
+## 14. Responsive Design
 
 Worksi should be designed desktop-first while remaining fully usable on smaller screens.
 
@@ -340,7 +362,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Simplified tables or alternative layouts.
 - Forms that fit smaller screens without horizontal page overflow.
 
-## 13. Accessibility
+## 15. Accessibility
 
 - Maintain sufficient color contrast.
 - Use semantic HTML elements and landmarks (`header`, `nav`, `main`).
@@ -352,7 +374,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Respect `prefers-reduced-motion`.
 - Provide a skip link to the main content area.
 
-## 14. Design Implementation Rules
+## 16. Design Implementation Rules
 
 - Define reusable design tokens for colors, typography, spacing, and radii.
 - Use shared UI components instead of duplicating styles.
@@ -363,7 +385,7 @@ Worksi should be designed desktop-first while remaining fully usable on smaller 
 - Do not introduce unnecessary dependencies.
 - Do not introduce dark mode until the light-mode experience is complete and consistent.
 
-## 15. Design Goal
+## 17. Design Goal
 
 Worksi should feel like a focused workspace where users can manage their career opportunities without unnecessary distractions.
 

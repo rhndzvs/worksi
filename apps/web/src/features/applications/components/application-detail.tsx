@@ -13,6 +13,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ErrorState } from "@/components/shared/error-state";
+import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -99,44 +101,27 @@ export function ApplicationDetail({ applicationId }: { applicationId: string }) 
 
   if (applicationQuery.isLoading) {
     return (
-      <PageContainer width="default">
-        <div
-          className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white px-4 py-12"
-          role="status"
-        >
-          <Loader2
-            aria-hidden="true"
-            className="size-4 animate-spin text-secondary"
-          />
-          <p className="text-sm text-secondary">Loading application...</p>
-        </div>
+      <PageContainer width="wide">
+        <LoadingState label="Loading application..." />
       </PageContainer>
     );
   }
   if (applicationQuery.isError || !applicationQuery.data) {
     return (
-      <PageContainer width="default">
-        <div
-          className="rounded-xl border border-border bg-white px-6 py-10 text-center"
-          role="alert"
-        >
-          <h1 className="text-base font-semibold text-foreground">
-            Unable to load this application.
-          </h1>
-          <p className="mt-1.5 text-sm leading-6 text-secondary">
-            It may have been removed, or you may not have access to it.
-          </p>
-          <Link
-            className={buttonVariants({
-              className: "mt-4",
-              size: "sm",
-              variant: "outline",
-            })}
-            href="/app/applications"
-          >
-            Back to applications
-          </Link>
-        </div>
+      <PageContainer width="wide">
+        <ErrorState
+          actions={
+            <Link
+              className={buttonVariants({ size: "sm", variant: "outline" })}
+              href="/app/applications"
+            >
+              Back to applications
+            </Link>
+          }
+          description="It may have been removed, or you may not have access to it."
+          headingAs="h1"
+          title="Unable to load this application."
+        />
       </PageContainer>
     );
   }
@@ -150,7 +135,7 @@ export function ApplicationDetail({ applicationId }: { applicationId: string }) 
       .join(" – ") || null;
 
   return (
-    <PageContainer width="default">
+    <PageContainer width="wide">
       <Link
         className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         href="/app/applications"
