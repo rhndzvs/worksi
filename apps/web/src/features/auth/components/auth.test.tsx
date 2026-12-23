@@ -191,7 +191,7 @@ describe("authentication forms", () => {
       if (String(input).endsWith("/auth/logout")) {
         return new Response(null, { status: 204 });
       }
-      if (String(input).endsWith("/dashboard")) {
+      if (String(input).includes("/dashboard?timezone=")) {
         return jsonResponse({ detail: "Dashboard unavailable" }, 503);
       }
       throw new Error("Unexpected request");

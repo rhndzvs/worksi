@@ -172,6 +172,17 @@ const dashboard: DashboardResponse = {
   status_counts: statusCounts,
   recent_applications: [recentApplication],
   next_actions: [actionApplication],
+  weekly_applications: [
+    { week_start: "2026-10-26", count: 0 },
+    { week_start: "2026-11-02", count: 1 },
+    { week_start: "2026-11-09", count: 0 },
+    { week_start: "2026-11-16", count: 0 },
+    { week_start: "2026-11-23", count: 2 },
+    { week_start: "2026-11-30", count: 0 },
+    { week_start: "2026-12-07", count: 1 },
+    { week_start: "2026-12-14", count: 4 },
+  ],
+  interview_conversion: { submitted: 5, reached_interview: 2 },
   overdue_task_count: 2,
   tasks_due_today_count: 1,
   upcoming_task_count: 1,
@@ -205,6 +216,17 @@ const emptyDashboard: DashboardResponse = {
   },
   recent_applications: [],
   next_actions: [],
+  weekly_applications: [
+    { week_start: "2026-10-26", count: 0 },
+    { week_start: "2026-11-02", count: 0 },
+    { week_start: "2026-11-09", count: 0 },
+    { week_start: "2026-11-16", count: 0 },
+    { week_start: "2026-11-23", count: 0 },
+    { week_start: "2026-11-30", count: 0 },
+    { week_start: "2026-12-07", count: 0 },
+    { week_start: "2026-12-14", count: 0 },
+  ],
+  interview_conversion: { submitted: 0, reached_interview: 0 },
   overdue_task_count: 0,
   tasks_due_today_count: 0,
   upcoming_task_count: 0,
@@ -232,7 +254,7 @@ function mockDashboard(payload: DashboardResponse | null) {
     if (url.endsWith("/auth/me")) {
       return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-dashboard" });
     }
-    if (url.endsWith("/dashboard")) {
+    if (url.includes("/dashboard?timezone=")) {
       return payload
         ? jsonResponse(payload)
         : jsonResponse({ detail: "Dashboard unavailable" }, 503);
@@ -270,7 +292,7 @@ describe("dashboard", () => {
     vi.useRealTimers();
   });
 
-  it("shows metrics, grouped status counts, activities, recent applications, and next actions", async () => {
+  it("shows metrics, pipeline, activities, recent applications, and next actions", async () => {
     mockDashboard(dashboard);
     renderDashboard();
 
@@ -329,27 +351,25 @@ describe("dashboard", () => {
       ),
     ).not.toBeInTheDocument();
 
-    const statusRegion = screen.getByRole("region", {
-      name: "Applications by status",
-    });
-    expect(within(statusRegion).getByText("Active pipeline")).toBeVisible();
-    expect(within(statusRegion).getByText("Closed or archived")).toBeVisible();
+    const pipeline = screen.getByRole("region", { name: "Pipeline" });
     expect(
-      within(
-        within(statusRegion).getByRole("group", {
-          name: "Interview status count",
-        }),
-      ).getByText("1"),
-    ).toBeVisible();
+      within(pipeline)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "Saved1",
+      "Applied1",
+      "Screening0",
+      "Interview1",
+      "Assessment0",
+      "Offer1",
+      "ClosedIncludes hired, rejected, withdrawn, expired, and archived.2",
+    ]);
     expect(
-      within(statusRegion).getByRole("group", { name: "Offer status count" }),
-    ).toBeVisible();
-    expect(
-      within(statusRegion).getByRole("group", { name: "Hired status count" }),
-    ).toBeVisible();
-    expect(
-      within(statusRegion).getByRole("group", { name: "Rejected status count" }),
-    ).toBeVisible();
+      within(pipeline).getByRole("button", { name: "About closed" }),
+    ).toHaveAccessibleDescription(
+      "Includes hired, rejected, withdrawn, expired, and archived.",
+    );
 
     const upcomingRegion = screen.getByRole("region", {
       name: "Upcoming activities",
@@ -420,6 +440,25 @@ describe("dashboard", () => {
     ).toHaveAttribute("href", `/app/applications/${actionApplication.id}`);
   });
 
+  it("orders sections the same way for reading, keyboard, and display", async () => {
+    mockDashboard(dashboard);
+    renderDashboard();
+
+    await screen.findByRole("region", { name: "Pipeline" });
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      "Upcoming activities",
+      "Next actions",
+      "Applications over time",
+      "Interview conversion",
+      "Pipeline",
+      "Recent applications",
+    ]);
+  });
+
   it("greets the signed-in user based on local time", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 11, 18, 9, 0, 0));
@@ -483,14 +522,17 @@ describe("dashboard", () => {
       screen.getByText(/Add your first opportunity to track its status/),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Add your first application" }),
+      screen.getAllByRole("link", { name: /application/i }),
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: "Add application" }),
     ).toHaveAttribute("href", "/app/applications/new");
     expect(
-      screen.queryByRole("region", { name: "Applications by status" }),
+      screen.queryByRole("region", { name: "Pipeline" }),
     ).not.toBeInTheDocument();
     expect(
       fetchMock.mock.calls.filter(([input]) =>
-        String(input).endsWith("/dashboard"),
+        String(input).includes("/dashboard?timezone="),
       ),
     ).toHaveLength(1);
   });
@@ -540,6 +582,64 @@ describe("dashboard", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows every week with its value, including weeks without applications", async () => {
+    mockDashboard(dashboard);
+    renderDashboard();
+
+    const chart = await screen.findByRole("region", {
+      name: "Applications over time",
+    });
+    expect(within(chart).getAllByRole("listitem")).toHaveLength(8);
+    expect(
+      within(chart).getByText("Week of Oct 26: 0 applications"),
+    ).toBeInTheDocument();
+    expect(
+      within(chart).getByText("Week of Nov 2: 1 application"),
+    ).toBeInTheDocument();
+    expect(
+      within(chart).getByText("This week, starting Dec 14: 4 applications"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a message instead of an empty weekly chart", async () => {
+    mockDashboard({
+      ...dashboard,
+      weekly_applications: emptyDashboard.weekly_applications,
+    });
+    renderDashboard();
+
+    const chart = await screen.findByRole("region", {
+      name: "Applications over time",
+    });
+    expect(
+      within(chart).getByText(
+        "No applications with an applied date in the last 8 weeks.",
+      ),
+    ).toBeVisible();
+    expect(within(chart).queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [0, 0, "No submitted applications yet."],
+    [1, 1, "1 of 1 application reached an interview"],
+    [1, 4, "1 of 4 applications reached an interview"],
+    [2, 5, "2 of 5 applications reached an interview (40%)"],
+  ])(
+    "describes interview conversion for %i of %i",
+    async (reached_interview, submitted, text) => {
+      mockDashboard({
+        ...dashboard,
+        interview_conversion: { submitted, reached_interview },
+      });
+      renderDashboard();
+
+      const region = await screen.findByRole("region", {
+        name: "Interview conversion",
+      });
+      expect(within(region).getByText(text)).toBeVisible();
+    },
+  );
+
   it("shows helpful empty states for sections without data", async () => {
     mockDashboard({
       ...dashboard,
@@ -570,16 +670,14 @@ describe("dashboard", () => {
     expect(await screen.findByText("No upcoming activities")).toBeVisible();
     expect(screen.getByText("No next actions recorded")).toBeVisible();
     expect(screen.getByText("No recent applications")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Open tasks" })).toHaveAttribute(
-      "href",
-      "/app/tasks",
-    );
-    expect(
-      screen.getByRole("link", { name: "Review applications" }),
-    ).toHaveAttribute("href", "/app/applications");
-    expect(
-      screen.getByRole("link", { name: "Add an application" }),
-    ).toHaveAttribute("href", "/app/applications/new");
+    for (const name of [
+      "Open tasks",
+      "Review applications",
+      "Add an application",
+    ]) {
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    }
+    expect(screen.getByRole("link", { name: "View tasks" })).toBeVisible();
   });
 
   it("shows an error state and retries on request", async () => {
@@ -589,7 +687,7 @@ describe("dashboard", () => {
       if (url.endsWith("/auth/me")) {
         return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-dashboard" });
       }
-      if (url.endsWith("/dashboard")) {
+      if (url.includes("/dashboard?timezone=")) {
         dashboardAttempts += 1;
         return dashboardAttempts === 1
           ? jsonResponse({ detail: "Dashboard unavailable" }, 503)

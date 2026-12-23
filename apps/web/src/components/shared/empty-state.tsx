@@ -7,6 +7,8 @@ interface EmptyStateProps {
   action?: ReactNode;
   icon?: ReactNode;
   className?: string;
+  /** Reduces the vertical padding for small sections. */
+  compact?: boolean;
 }
 
 export function EmptyState({
@@ -15,11 +17,13 @@ export function EmptyState({
   action,
   icon,
   className,
+  compact = false,
 }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-strong-border bg-white px-6 py-10 text-center",
+        "flex flex-col items-center justify-center rounded-xl border border-dashed border-strong-border bg-white px-6 text-center",
+        compact ? "py-4" : "py-10",
         className,
       )}
     >

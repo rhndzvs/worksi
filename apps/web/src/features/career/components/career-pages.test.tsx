@@ -68,7 +68,7 @@ describe("career task management", () => {
       if (url.endsWith("/auth/me")) {
         return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
       }
-      if (url.endsWith("/dashboard")) {
+      if (url.includes("/dashboard?timezone=")) {
         return jsonResponse({ overdue_task_count: 0, tasks_due_today_count: 0 });
       }
       if (url.includes("/tasks?")) {
@@ -137,7 +137,7 @@ describe("career task management", () => {
       if (url.endsWith("/auth/me")) {
         return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
       }
-      if (url.endsWith("/dashboard")) {
+      if (url.includes("/dashboard?timezone=")) {
         return jsonResponse({ overdue_task_count: 1, tasks_due_today_count: 0 });
       }
       if (url.includes("/tasks?")) {
@@ -210,7 +210,7 @@ describe("career task management", () => {
       if (url.endsWith("/auth/me")) {
         return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
       }
-      if (url.endsWith("/dashboard")) {
+      if (url.includes("/dashboard?timezone=")) {
         return jsonResponse({
           overdue_task_count: 1,
           tasks_due_today_count: 0,
@@ -268,7 +268,7 @@ describe("career task management", () => {
       if (url.endsWith("/auth/me")) {
         return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
       }
-      if (url.endsWith("/dashboard")) {
+      if (url.includes("/dashboard?timezone=")) {
         return jsonResponse({
           overdue_task_count: 1,
           tasks_due_today_count: 0,
@@ -302,7 +302,10 @@ describe("career task management", () => {
     expect(
       screen.getByRole("button", { name: "Clear task status filter" }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+    expect(
+      screen.queryByRole("button", { name: "Clear all filters" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 
     expect(await screen.findByText("Call recruiter")).toBeVisible();
   });
@@ -313,7 +316,7 @@ describe("career task management", () => {
       if (url.endsWith("/auth/me")) {
         return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
       }
-      if (url.endsWith("/dashboard")) {
+      if (url.includes("/dashboard?timezone=")) {
         return jsonResponse({
           overdue_task_count: 1,
           tasks_due_today_count: 0,

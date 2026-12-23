@@ -353,7 +353,7 @@ GET    /api/v1/applications/{id}/activities
 ### Dashboard
 
 ```text
-GET /api/v1/dashboard
+GET /api/v1/dashboard?timezone=Asia/Manila
 ```
 
 Use consistent response formats, HTTP status codes, pagination, and error handling.
@@ -363,7 +363,23 @@ metrics, five recently updated applications, and up to five active applications
 with a non-empty recorded next action. Active includes Saved through Offer;
 Hired, Rejected, Withdrawn, Expired, and Archived are excluded. Interview,
 Offer, and Hired metrics count applications currently in those statuses, not
-separate interview or offer records. The applications list also returns status
+separate interview or offer records.
+
+The same response includes two owner-scoped analytics fields:
+
+- `weekly_applications`: eight `{ week_start, count }` items, oldest first, one
+  per Monday-start week including the current one. Applications are counted by
+  `date_applied`; empty and future dates are ignored and empty weeks return zero.
+  "Today" is the current date in the optional `timezone` query parameter, an IANA
+  name sent by the browser. UTC is used when it is missing or invalid. Task due
+  dates are not affected; they use the timezone stored on each task.
+- `interview_conversion`: `{ submitted, reached_interview }`, counting each
+  application once. An application reached an interview if its status history
+  ever included Interview or it has an interview record. It was submitted if
+  `date_applied` is set, its history ever included Applied, Screening,
+  Interview, Assessment, Offer, or Hired, or it reached an interview.
+
+The applications list also returns status
 counts computed with the same search and filters as its paginated results, so
 Kanban column totals remain accurate without loading every application.
 

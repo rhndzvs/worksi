@@ -8,7 +8,6 @@ import {
   MessageSquare,
   type LucideIcon,
 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { cn } from "@/lib/utils";
@@ -215,14 +214,7 @@ export function UpcomingActivities({ data }: { data: DashboardResponse }) {
 
       {groups.length === 0 ? (
         <EmptyState
-          action={
-            <Link
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-              href="/app/tasks"
-            >
-              Open tasks
-            </Link>
-          }
+          compact
           description="Tasks, interviews, and assessments with deadlines will appear here."
           title="No upcoming activities"
         />

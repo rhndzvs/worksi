@@ -46,6 +46,8 @@ const baseDashboard: DashboardResponse = {
   },
   recent_applications: [],
   next_actions: [],
+  weekly_applications: [],
+  interview_conversion: { submitted: 0, reached_interview: 0 },
   overdue_task_count: 2,
   tasks_due_today_count: 1,
   upcoming_task_count: 1,
@@ -176,7 +178,7 @@ function mockHeaderFetch(dashboard: DashboardResponse | null) {
     if (url.endsWith("/auth/me")) {
       return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-session" });
     }
-    if (url.endsWith("/dashboard")) {
+    if (url.includes("/dashboard?timezone=")) {
       return dashboard
         ? jsonResponse(dashboard)
         : jsonResponse({ detail: "Dashboard unavailable" }, 503);
@@ -285,9 +287,9 @@ describe("NotificationsMenu", () => {
       if (url.endsWith("/auth/me")) {
         return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-session" });
       }
-      if (url.endsWith("/dashboard")) {
+      if (url.includes("/dashboard?timezone=")) {
         if (fetchMock.mock.calls.filter(([value]) =>
-          String(value).endsWith("/dashboard"),
+          String(value).includes("/dashboard?timezone="),
         ).length === 1) {
           return new Promise<Response>((resolve) => {
             pending.resolve = resolve;

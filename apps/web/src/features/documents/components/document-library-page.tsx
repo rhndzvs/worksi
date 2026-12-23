@@ -305,7 +305,7 @@ export function DocumentLibraryPage() {
       )}
 
       <section aria-label="Document library" className="space-y-4">
-        <div className="rounded-xl border border-border bg-white p-4 sm:p-5">
+        <div className="mb-6 rounded-xl border border-border bg-white p-4 sm:mb-8 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_180px_auto]">
             <FilterField htmlFor="documents-search" label="Search documents">
               <div className="relative">

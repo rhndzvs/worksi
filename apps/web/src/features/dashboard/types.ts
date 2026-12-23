@@ -16,6 +16,9 @@ export interface DashboardResponse {
   status_counts: Record<ApplicationStatus, number>;
   recent_applications: Application[];
   next_actions: Application[];
+  /** Last eight Monday-start weeks, oldest first, including empty weeks. */
+  weekly_applications: { week_start: string; count: number }[];
+  interview_conversion: { submitted: number; reached_interview: number };
   overdue_task_count: number;
   tasks_due_today_count: number;
   upcoming_task_count: number;

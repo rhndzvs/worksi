@@ -81,6 +81,14 @@ describe("UI primitives", () => {
     expect(screen.getByText("Offer")).toBeVisible();
   });
 
+  it("reduces empty state padding only when compact", () => {
+    const { container, rerender } = render(<EmptyState title="Nothing here" />);
+    expect(container.firstChild).toHaveClass("py-10");
+    rerender(<EmptyState compact title="Nothing here" />);
+    expect(container.firstChild).toHaveClass("py-4");
+    expect(container.firstChild).not.toHaveClass("py-10");
+  });
+
   it("renders a page header with description and actions", () => {
     render(
       <PageHeader
@@ -93,6 +101,18 @@ describe("UI primitives", () => {
     expect(screen.getByRole("heading", { name: "Tasks" })).toBeVisible();
     expect(screen.getByText("Keep follow-ups moving.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Add task" })).toBeVisible();
+  });
+
+  it("renders dialogs outside their parent so its spacing cannot offset them", () => {
+    const { container } = render(
+      <div className="space-y-8">
+        <p>Page content</p>
+        <Dialog onClose={vi.fn()} open title="Add task" />
+      </div>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Add task" });
+    expect(container).not.toContainElement(dialog);
+    expect(dialog.parentElement?.parentElement).toBe(document.body);
   });
 
   it("closes dialogs on Escape and via the close button", () => {

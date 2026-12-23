@@ -78,30 +78,9 @@ function applicationParams(
   return params;
 }
 
-function ApplicationEmptyState({
-  filtered,
-  onClearFilters,
-}: {
-  filtered: boolean;
-  onClearFilters: () => void;
-}) {
+function ApplicationEmptyState({ filtered }: { filtered: boolean }) {
   return (
     <EmptyState
-      action={
-        filtered ? (
-          <Button onClick={onClearFilters} size="md" type="button" variant="outline">
-            Clear all filters
-          </Button>
-        ) : (
-          <Link
-            className={buttonVariants({ size: "md" })}
-            href="/app/applications/new"
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            Add your first application
-          </Link>
-        )
-      }
       description={
         filtered
           ? "Try changing or clearing your filters to see more applications."
@@ -508,10 +487,7 @@ export function ApplicationsPage() {
         {view === "table" &&
           tableQuery.isSuccess &&
           tableQuery.data.items.length === 0 && (
-            <ApplicationEmptyState
-              filtered={hasFilters}
-              onClearFilters={clearFilters}
-            />
+            <ApplicationEmptyState filtered={hasFilters} />
           )}
         {view === "table" &&
           tableQuery.isSuccess &&
@@ -565,10 +541,7 @@ export function ApplicationsPage() {
         {view === "board" &&
           boardQuery.isSuccess &&
           boardApplications.length === 0 && (
-            <ApplicationEmptyState
-              filtered={hasFilters}
-              onClearFilters={clearFilters}
-            />
+            <ApplicationEmptyState filtered={hasFilters} />
           )}
         {view === "board" &&
           boardQuery.isSuccess &&

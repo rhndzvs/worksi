@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "../../applications/components/status-badge";
@@ -24,14 +23,7 @@ export function NextActions({
 
       {applications.length === 0 ? (
         <EmptyState
-          action={
-            <Link
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-              href="/app/applications"
-            >
-              Review applications
-            </Link>
-          }
+          compact
           description="Add a next step to an active application to keep follow-ups visible here."
           title="No next actions recorded"
         />

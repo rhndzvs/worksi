@@ -1,3 +1,5 @@
+from datetime import date
+
 from pydantic import BaseModel, Field
 
 from app.core.application_types import ApplicationStatus
@@ -13,11 +15,23 @@ class DashboardStatistics(BaseModel):
     hired: int = Field(ge=0)
 
 
+class WeeklyApplicationsRead(BaseModel):
+    week_start: date
+    count: int = Field(ge=0)
+
+
+class InterviewConversionRead(BaseModel):
+    submitted: int = Field(ge=0)
+    reached_interview: int = Field(ge=0)
+
+
 class DashboardRead(BaseModel):
     statistics: DashboardStatistics
     status_counts: dict[ApplicationStatus, int]
     recent_applications: list[ApplicationRead]
     next_actions: list[ApplicationRead]
+    weekly_applications: list[WeeklyApplicationsRead]
+    interview_conversion: InterviewConversionRead
     overdue_task_count: int = Field(ge=0)
     tasks_due_today_count: int = Field(ge=0)
     upcoming_task_count: int = Field(ge=0)

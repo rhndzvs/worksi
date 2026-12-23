@@ -173,7 +173,7 @@ Reusable UI lives in three layers:
 | `Select` | Styled native select for reliable keyboard, screen-reader, and mobile behavior. |
 | `Card` | White surface, subtle border, 12px radius, and consistent header/content/footer spacing. Use it to group related information, not as decoration. |
 | `Badge` | Compact status/category label with `neutral`, `primary`, `info`, `success`, `warning`, `error`, and `outline` variants. |
-| `Dialog` | Accessible modal with title/description labeling, Escape and backdrop close, focus placement, focus trapping, focus restoration, body scroll lock, and `dialog`/`alertdialog` roles. |
+| `Dialog` | Accessible modal with title/description labeling, Escape and backdrop close, focus placement, focus trapping, focus restoration, body scroll lock, and `dialog`/`alertdialog` roles. Rendered in the document body so the backdrop always covers the full viewport. |
 | `Tooltip` | Lightweight hover/focus tooltip for short labels on compact controls. The trigger keeps its own accessible name and receives an `aria-describedby` reference to the tooltip text. It shifts sideways to stay inside the viewport; do not place it inside an `overflow-hidden` container. |
 | `Table` | Container plus semantic table primitives for future table migrations, with subtle dividers and hover rows. |
 
@@ -190,7 +190,7 @@ Reusable UI lives in three layers:
 | `app-navigation.ts` | Single source of truth for workspace navigation groups and active-route matching. |
 | `PageContainer` | `<main>` wrapper for authenticated pages with responsive padding, one shared left edge, and a required `narrow` or `wide` content width. |
 | `PageHeader` | Consistent page title, optional eyebrow, description, title add-on, and action area. |
-| `EmptyState` | Centered, helpful empty state with optional icon and next action. |
+| `EmptyState` | Centered, helpful empty state with an optional icon and action. Add an action only when the same one is not already visible on the screen or section. `compact` reduces the vertical padding for small dashboard sections. |
 | `LoadingState` | Standard card-level loading placeholder with a spinner and polite `role="status"` announcement. |
 | `ErrorState` | Standard card-level error placeholder with optional retry (`Try again`) and extra actions, announced with `role="alert"`. |
 | `FilterChip` | Removable chip summarizing one active filter, used by the applications, tasks, and contacts pages. |
@@ -232,7 +232,7 @@ Buttons should have clear labels, consistent sizing, and 40px default height (44
 
 Application status badges, Kanban columns, application-specific forms, and feature sections stay inside their feature folders. They compose the primitives and shared components above instead of duplicating base styles. All feature pages use `PageContainer` and `PageHeader` for page framing, and shared `LoadingState`/`ErrorState`/`EmptyState` for non-happy paths.
 
-`STATUS_DOT_CLASSES` in `src/features/applications/components/status-badge.tsx` is the single source of truth for application status dot/bar colors and is reused by the Kanban board and the dashboard status overview.
+`STATUS_DOT_CLASSES` in `src/features/applications/components/status-badge.tsx` is the single source of truth for application status dot/bar colors and is reused by the Kanban board and the dashboard pipeline chart.
 
 ## 7. Application Shell and Navigation
 
@@ -287,14 +287,18 @@ Rules:
 
 The dashboard (`/app`) is the workspace overview for a signed-in user. It composes `PageContainer width="wide"`, the dashboard greeting header, `EmptyState`, `Card`, `Badge`/`StatusBadge`, and feature components in `src/features/dashboard/components/` from the single `/api/v1/dashboard` response.
 
+- **Layout:** on desktop, the statistics panel is followed by Upcoming activities (7 columns) beside Next actions (5), then Applications over time with Interview conversion below it (7) beside Pipeline (5), then Recent applications at full width. Below `lg` the sections stack in that same order. The markup follows the visual order, so do not reorder sections with CSS.
 - **Greeting header:** replaces the former `Dashboard` title with a time-based greeting using the user's display name and local time: Good morning (5:00–11:59), Good afternoon (12:00–17:59), Good evening (18:00–4:59). The title always ends with an exclamation mark (for example, `Good morning, Alex!`), including the fallbacks shown when the name or local time is unavailable (`Good morning!`, `Hello, Alex!`, `Welcome!`). A formatted local date sits beneath it. `Add application` is the only page action and stays on the right; the full list is reached from the sidebar and the section links. No motivational copy or welcome paragraph is added.
 - **Statistics:** one compact connected white panel of five metrics (Total applications, Active applications, Interviews, Offers, Hired) with subtle separators and prominent numbers. Metric definitions live in accessible tooltips triggered from a small info control beside each label rather than permanence-heavy helper paragraphs. Active applications are Saved, Applied, Screening, Interview, Assessment, and Offer; Hired, Rejected, Withdrawn, Expired, and Archived are excluded. Interviews, Offers, and Hired count applications currently in those statuses, not separate records.
 - **Section headings:** headings, actions, and status information carry the sections without repeated explanatory subtitles.
 - **Upcoming activities:** reminders are grouped as Overdue, Due today, and Upcoming (tasks, interviews, and assessments merged by date). A task due earlier today appears only under Overdue. When an API count exceeds the returned preview (up to five items per list), show a note stating how many are displayed. Task rows link to Tasks; interviews and assessments link to their application.
 - **Next actions:** active applications with a recorded next action, linked to the application detail.
 - **Recent applications:** the most recently updated applications with status, last updated date, and next action when present.
-- **Applications by status:** a proportional distribution bar paired with a text list grouped as Active pipeline, Hired, and Closed or archived. Only non-zero statuses are listed, and status is never communicated by color alone.
-- **Empty and error states:** an account with no applications gets a single guided onboarding `EmptyState` (standalone reminders stay visible). Each section without data shows its own helpful `EmptyState` with a relevant action. Loading and retryable error states remain explicit.
+- **Pipeline:** horizontal bars for the current count in each active stage (Saved through Offer) plus one `Closed` total for Hired, Rejected, Withdrawn, Expired, and Archived. Every row shows its name and value, including zero, and bars reuse `STATUS_DOT_CLASSES`. An info tooltip beside `Closed` lists the statuses it includes.
+- **Interview conversion:** one sentence, "X of Y applications reached an interview". A percentage is added only when Y is at least 5; when Y is 0 a short message appears instead.
+- **Applications over time:** one column per Monday-start week for the last eight weeks, counted by date applied. The current week follows the browser's timezone, which every dashboard request sends through the shared `dashboardQueryOptions`. Every column shows its value and week, and week labels wrap onto two lines on mobile. A short message replaces the chart when the range has no applications.
+- **Charts:** built with HTML and CSS, without a chart library. Names and values are always visible, so meaning never depends on color or hover, and bars are hidden from assistive technology in favor of text.
+- **Empty and error states:** an account with no applications gets a single guided onboarding `EmptyState` (standalone reminders stay visible). Each section without data shows its own helpful `EmptyState` or short message; Upcoming activities and Next actions use the `compact` variant. Loading and retryable error states remain explicit.
 
 ## 9. Applications
 

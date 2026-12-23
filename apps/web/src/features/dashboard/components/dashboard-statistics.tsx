@@ -1,7 +1,6 @@
-import { Info } from "lucide-react";
-import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { DashboardResponse } from "../types";
+import { InfoTooltip } from "./info-tooltip";
 
 const METRICS = [
   {
@@ -62,19 +61,7 @@ export function DashboardStatistics({
           >
             <dt className="flex items-center gap-1.5 text-xs font-medium leading-5 text-secondary">
               <span>{metric.label}</span>
-              <Tooltip content={metric.hint}>
-                <button
-                  aria-label={`About ${metric.label.toLowerCase()}`}
-                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  type="button"
-                >
-                  <Info
-                    aria-hidden="true"
-                    className="size-3.5"
-                    strokeWidth={1.8}
-                  />
-                </button>
-              </Tooltip>
+              <InfoTooltip content={metric.hint} label={metric.label} />
             </dt>
             <dd className="m-0 mt-2 text-2xl font-semibold leading-none tracking-tight tabular-nums text-foreground sm:text-3xl">
               {statistics[metric.key]}

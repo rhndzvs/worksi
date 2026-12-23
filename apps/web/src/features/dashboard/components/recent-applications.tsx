@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "../../applications/components/status-badge";
@@ -32,14 +31,6 @@ export function RecentApplications({
 
       {applications.length === 0 ? (
         <EmptyState
-          action={
-            <Link
-              className={buttonVariants({ size: "sm" })}
-              href="/app/applications/new"
-            >
-              Add an application
-            </Link>
-          }
           description="Applications you add or update will appear here."
           title="No recent applications"
         />

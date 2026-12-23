@@ -4,14 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Loader2 } from "lucide-react";
-import { apiRequest } from "@/features/auth/lib/api";
 import { useAuth } from "@/features/auth/components/auth-provider";
-import {
-  DASHBOARD_QUERY_KEY,
-  type DashboardResponse,
-} from "@/features/dashboard/types";
 import { formatActivityDateTime } from "@/features/dashboard/lib/format";
 import { buildDashboardNotifications } from "@/features/dashboard/lib/notifications";
+import { dashboardQueryOptions } from "@/features/dashboard/lib/query";
 import { useDismissable } from "@/hooks/use-dismissable";
 
 export function NotificationsMenu() {
@@ -23,10 +19,8 @@ export function NotificationsMenu() {
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
-  const query = useQuery<DashboardResponse>({
-    queryKey: DASHBOARD_QUERY_KEY,
-    queryFn: async () => (await apiRequest<DashboardResponse>("/dashboard")).data,
-    retry: false,
+  const query = useQuery({
+    ...dashboardQueryOptions,
     enabled: Boolean(user) && !authLoading,
   });
   const loading = authLoading || query.isLoading;

@@ -8,24 +8,18 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
-import { apiRequest } from "../../auth/lib/api";
-import { DASHBOARD_QUERY_KEY, type DashboardResponse } from "../types";
+import { dashboardQueryOptions } from "../lib/query";
 import { DashboardHeader } from "./dashboard-header";
 import { DashboardStatistics } from "./dashboard-statistics";
+import { InterviewConversion } from "./interview-conversion";
 import { NextActions } from "./next-actions";
+import { PipelineChart } from "./pipeline-chart";
 import { RecentApplications } from "./recent-applications";
-import { StatusOverview } from "./status-overview";
 import { UpcomingActivities } from "./upcoming-activities";
+import { WeeklyApplicationsChart } from "./weekly-applications-chart";
 
 export function DashboardPage() {
-  const query = useQuery<DashboardResponse>({
-    queryKey: DASHBOARD_QUERY_KEY,
-    queryFn: async () => {
-      const response = await apiRequest<DashboardResponse>("/dashboard");
-      return response.data;
-    },
-    retry: false,
-  });
+  const query = useQuery(dashboardQueryOptions);
 
   const data = query.data;
   const hasActivities = data
@@ -74,15 +68,6 @@ export function DashboardPage() {
             }
           >
             <EmptyState
-              action={
-                <Link
-                  className={buttonVariants({ size: "md" })}
-                  href="/app/applications/new"
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                  Add your first application
-                </Link>
-              }
               className={hasActivities ? "lg:col-span-5" : undefined}
               description="Add your first opportunity to track its status, next steps, and deadlines in one place."
               icon={
@@ -106,14 +91,15 @@ export function DashboardPage() {
               <div className="min-w-0 lg:col-span-5">
                 <NextActions applications={data.next_actions} />
               </div>
-              <div className="min-w-0 lg:col-span-7">
-                <RecentApplications applications={data.recent_applications} />
+              <div className="min-w-0 space-y-6 lg:col-span-7">
+                <WeeklyApplicationsChart weeks={data.weekly_applications} />
+                <InterviewConversion conversion={data.interview_conversion} />
               </div>
               <div className="min-w-0 lg:col-span-5">
-                <StatusOverview
-                  statusCounts={data.status_counts}
-                  totalApplications={data.statistics.total_applications}
-                />
+                <PipelineChart statusCounts={data.status_counts} />
+              </div>
+              <div className="min-w-0 lg:col-span-12">
+                <RecentApplications applications={data.recent_applications} />
               </div>
             </div>
           </>

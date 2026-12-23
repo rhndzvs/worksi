@@ -43,10 +43,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useAuth } from "../../auth/components/auth-provider";
 import { ApiError, apiRequest } from "../../auth/lib/api";
-import {
-  DASHBOARD_QUERY_KEY,
-  type DashboardResponse,
-} from "../../dashboard/types";
+import { dashboardQueryOptions } from "../../dashboard/lib/query";
+import { DASHBOARD_QUERY_KEY } from "../../dashboard/types";
 import {
   CAREER_QUERY_KEY,
   type CareerContact,
@@ -278,11 +276,7 @@ export function TasksPage() {
       (await apiRequest<CareerPage<CareerTask>>(`/tasks?${params}`)).data,
     retry: false,
   });
-  const reminders = useQuery<DashboardResponse>({
-    queryKey: DASHBOARD_QUERY_KEY,
-    queryFn: async () => (await apiRequest<DashboardResponse>("/dashboard")).data,
-    retry: false,
-  });
+  const reminders = useQuery(dashboardQueryOptions);
   const save = useMutation({
     mutationFn: async ({
       task,
@@ -638,28 +632,6 @@ export function TasksPage() {
         )}
         {query.isSuccess && tasks.length === 0 && (
           <EmptyState
-            action={
-              hasFilters ? (
-                <Button
-                  onClick={clearFilters}
-                  type="button"
-                  variant="outline"
-                >
-                  Clear all filters
-                </Button>
-              ) : (
-                <Button
-                  onClick={() => {
-                    setError(null);
-                    setTaskForm("new");
-                  }}
-                  type="button"
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                  Add your first task
-                </Button>
-              )
-            }
             description={
               hasFilters
                 ? "Try changing or clearing your filters to see more tasks."
@@ -1228,18 +1200,7 @@ export function ContactsPage() {
                 >
                   Clear search
                 </Button>
-              ) : (
-                <Button
-                  onClick={() => {
-                    setError(null);
-                    setContactForm("new");
-                  }}
-                  type="button"
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                  Add your first contact
-                </Button>
-              )
+              ) : undefined
             }
             description={
               hasSearch
