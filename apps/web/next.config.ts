@@ -28,4 +28,11 @@ const nextConfig: NextConfig = {
   },
 };
 
+// The E2E server runs beside the development server, so it needs its own build
+// directory and the TypeScript settings that match it.
+if (process.env.WORKSI_E2E === "1") {
+  nextConfig.distDir = ".next-e2e";
+  nextConfig.typescript = { tsconfigPath: "tsconfig.e2e.json" };
+}
+
 export default nextConfig;

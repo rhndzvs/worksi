@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { API_URL } from "./environment";
 
 test("release smoke: auth, applications, career records, documents, exports, and isolation", async ({
   page,
@@ -209,6 +210,6 @@ test("release smoke: auth, applications, career records, documents, exports, and
   await page.goto("/app");
   await expect(page).toHaveURL(/\/login/);
 
-  await page.goto("http://localhost:8000/api/v1/auth/me");
+  await page.goto(`${API_URL}/api/v1/auth/me`);
   await expect(page.locator("body")).not.toContainText('"email"');
 });

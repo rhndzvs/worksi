@@ -105,26 +105,6 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev]"
         working-directory: apps/api
-      - run: python -m alembic upgrade head
-        working-directory: apps/api
-        env:
-          DATABASE_HOST: localhost
-          DATABASE_PORT: 5432
-          DATABASE_NAME: worksi_test
-          DATABASE_USER: worksi_test
-          DATABASE_PASSWORD: test-only
-          APP_ENV: test
-          CORS_ORIGINS: '["http://localhost:3000"]'
-      - run: uvicorn app.main:app --host 0.0.0.0 --port 8000 > "$RUNNER_TEMP/worksi-api.log" 2>&1 &
-        working-directory: apps/api
-        env:
-          DATABASE_HOST: localhost
-          DATABASE_PORT: 5432
-          DATABASE_NAME: worksi_test
-          DATABASE_USER: worksi_test
-          DATABASE_PASSWORD: test-only
-          APP_ENV: test
-          CORS_ORIGINS: '["http://localhost:3000"]'
       - run: npm ci
         working-directory: apps/web
       - run: npx playwright install --with-deps chromium
@@ -132,4 +112,8 @@ jobs:
       - run: npm run test:e2e
         working-directory: apps/web
         env:
-          NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+          DATABASE_HOST: localhost
+          DATABASE_PORT: 5432
+          DATABASE_NAME: worksi_test
+          DATABASE_USER: worksi_test
+          DATABASE_PASSWORD: test-only

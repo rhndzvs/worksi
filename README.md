@@ -188,18 +188,41 @@ ruff format --check .
 The frontend also has an explicit `npm run typecheck` check. The API package
 includes `pip-audit` for dependency vulnerability checks.
 
-Browser end-to-end smoke tests use Playwright. After a fresh setup, install
-the Chromium browser once from `apps/web`:
+Browser end-to-end tests use Playwright. They need the API's Python environment
+from [Run the API locally](#run-the-api-locally) in `apps/api/.venv` (without
+one, the `python` on your `PATH` is used) and the PostgreSQL container:
+
+```sh
+docker compose up -d db
+```
+
+Then, from `apps/web`, install the Chromium browser once and run the tests:
 
 ```sh
 npx playwright install chromium
 npm run test:e2e
 ```
 
-The Playwright suite uses disposable accounts and should be run only against a
-local frontend and API. It creates and removes a verification application and
-document but does not remove user accounts, so test accounts should be removed
-from the local database after the run.
+The tests never use development data, and development servers can stay running:
+
+| | Development | End-to-end tests |
+| --- | --- | --- |
+| Web server | port 3000 | port 3100 |
+| API | port 8000 | port 8100 |
+| Database | `DATABASE_NAME` (`worksi`) | `worksi_e2e` |
+| Documents | Docker volume or `.local/documents` | `.local/e2e-documents` |
+
+Each run starts its own API and web server, recreates the `worksi_e2e` database
+in the same PostgreSQL container, applies all migrations, and empties the test
+document directory. The last run's data stays available for debugging until the
+next run. The run stops before changing any data if development is configured to
+use the test database or an overlapping document directory. It also stops if port
+3100 or 8100 is already in use.
+
+The tests read the database host, port, user, and password from `.env`. The user
+must be allowed to create databases, which the Compose user is. If you changed
+`DATABASE_EXPOSED_PORT`, set `DATABASE_PORT` to the same value in the terminal
+running the tests, for example `$env:DATABASE_PORT = "5433"` in PowerShell.
 
 The API health tests use mocked database checks and do not require a live
 database. Docker Compose provides the integration environment for manually

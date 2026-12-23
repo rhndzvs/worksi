@@ -20,7 +20,9 @@ changes are involved. Update relevant documentation and tests with behavior
 changes.
 
 When a change affects browser workflows, also run `npm run test:e2e` from
-`apps/web` and keep the local API and database running.
+`apps/web` with the PostgreSQL container running. The tests start their own API
+and web server and use a separate database, so development data is untouched.
+See [Tests and checks](./README.md#tests-and-checks) for the one-time setup.
 
 Keep pull requests focused and describe the motivation, the changes, and the
 checks you ran. Do not include unrelated formatting or generated files.

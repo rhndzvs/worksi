@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { API_URL } from "./environment";
 
 test("saving waits for the session, and documents keep their details and links", async ({
   page,
@@ -58,7 +59,7 @@ test("saving waits for the session, and documents keep their details and links",
   await expect(page.getByRole("button", { name: "Add document" })).toBeFocused();
 
   const readDescription = async () => {
-    const response = await page.request.get("http://localhost:8000/api/v1/documents");
+    const response = await page.request.get(`${API_URL}/api/v1/documents`);
     return (await response.json()).items[0].description as string;
   };
   const original = await readDescription();

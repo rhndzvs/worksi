@@ -586,6 +586,13 @@ Verify that the frontend can communicate with the backend and that the backend c
 
 Critical user workflows should have integration or end-to-end coverage as the project matures.
 
+### End-to-End
+
+Use Playwright. The suite starts its own API and web server on separate ports
+and uses the `worksi_e2e` database and `.local/e2e-documents` storage, both
+recreated on every run by `apps/api/scripts/e2e_server.py`. It must never read
+or write development data.
+
 ## 12. Development Environment
 
 Use Docker Compose for local PostgreSQL development.
