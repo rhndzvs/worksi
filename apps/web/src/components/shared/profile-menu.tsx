@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import Link from "next/link";
-import { Loader2, LogOut, Settings, UserRound } from "lucide-react";
+import { LogOut, Settings, UserRound } from "lucide-react";
 import type { User } from "@/features/auth/types";
 import { useDismissable } from "@/hooks/use-dismissable";
 import { getMenuItems, handleMenuNavigation } from "@/lib/menu-navigation";
@@ -25,14 +25,12 @@ export function getInitials(name: string): string {
 interface ProfileMenuProps {
   user: User | null;
   isLoading: boolean;
-  isLoggingOut: boolean;
   onSignOut: () => void;
 }
 
 export function ProfileMenu({
   user,
   isLoading,
-  isLoggingOut,
   onSignOut,
 }: ProfileMenuProps) {
   const [open, setOpen] = useState(false);
@@ -150,20 +148,6 @@ export function ProfileMenu({
           <div className="space-y-0.5">
             <Link
               className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              href="/settings#profile"
-              onClick={() => setOpen(false)}
-              role="menuitem"
-              tabIndex={-1}
-            >
-              <UserRound
-                aria-hidden="true"
-                className="size-4 shrink-0 text-secondary"
-                strokeWidth={1.8}
-              />
-              Profile settings
-            </Link>
-            <Link
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               href="/settings"
               onClick={() => setOpen(false)}
               role="menuitem"
@@ -174,7 +158,7 @@ export function ProfileMenu({
                 className="size-4 shrink-0 text-secondary"
                 strokeWidth={1.8}
               />
-              Settings
+              Account settings
             </Link>
             <div
               aria-hidden="true"
@@ -182,9 +166,10 @@ export function ProfileMenu({
               role="presentation"
             />
             <button
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={isLoggingOut}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition-colors hover:bg-subtle focus-visible:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               onClick={() => {
+                // Focus first so a dialog opened here returns to the avatar.
+                triggerRef.current?.focus();
                 setOpen(false);
                 onSignOut();
               }}
@@ -192,19 +177,12 @@ export function ProfileMenu({
               tabIndex={-1}
               type="button"
             >
-              {isLoggingOut ? (
-                <Loader2
-                  aria-hidden="true"
-                  className="size-4 shrink-0 animate-spin text-secondary"
-                />
-              ) : (
-                <LogOut
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-secondary"
-                  strokeWidth={1.8}
-                />
-              )}
-              {isLoggingOut ? "Signing out..." : "Sign out"}
+              <LogOut
+                aria-hidden="true"
+                className="size-4 shrink-0 text-secondary"
+                strokeWidth={1.8}
+              />
+              Sign out
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,8 @@ interface DialogProps {
   className?: string;
   titleClassName?: string;
   hideCloseButton?: boolean;
+  /** Receives focus on open instead of the first focusable element. */
+  initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 function Dialog({
@@ -40,6 +42,7 @@ function Dialog({
   className,
   titleClassName,
   hideCloseButton = false,
+  initialFocusRef,
 }: DialogProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -61,7 +64,9 @@ function Dialog({
     document.body.style.overflow = "hidden";
 
     const panel = panelRef.current;
-    const focusable = panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    const focusable =
+      initialFocusRef?.current ??
+      panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
     (focusable ?? panel)?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
@@ -96,7 +101,7 @@ function Dialog({
       document.body.style.overflow = previousOverflow;
       previousFocusRef.current?.focus();
     };
-  }, [open]);
+  }, [open, initialFocusRef]);
 
   if (!open) return null;
 

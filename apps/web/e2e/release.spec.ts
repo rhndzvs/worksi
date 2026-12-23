@@ -66,7 +66,11 @@ test("release smoke: auth, applications, career records, documents, exports, and
 
   await page.getByRole("button", { name: "Add assessment" }).click();
   await page.getByLabel("Title").fill("Take-home assessment");
-  await page.getByRole("button", { name: "Add assessment" }).last().click();
+  // Scoped to the dialog: its button reads "Saving..." until the last save settles.
+  await page
+    .getByRole("dialog", { name: "Add assessment" })
+    .getByRole("button", { name: "Add assessment" })
+    .click();
   await expect(page.getByText("Take-home assessment", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Add task" }).click();
@@ -206,6 +210,10 @@ test("release smoke: auth, applications, career records, documents, exports, and
     .getByRole("button", { name: /^Account menu for Release Tester/ })
     .click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Sign out?" })
+    .getByRole("button", { name: "Sign out" })
+    .click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto("/app");
   await expect(page).toHaveURL(/\/login/);

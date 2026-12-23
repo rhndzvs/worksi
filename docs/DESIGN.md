@@ -183,10 +183,10 @@ Reusable UI lives in three layers:
 |---|---|
 | `Brand` | Briefcase mark and optional wordmark. Links to a provided `href` and exposes an accessible `Worksi` label. |
 | `AppShell` | Authenticated application frame: skip link, desktop sidebar, sticky top bar, mobile navigation drawer, and `#main-content` target. |
-| `WorkspaceHeader` | Sticky top bar with the mobile navigation trigger, global search, notifications bell, account avatar menu, and logout error feedback. |
+| `WorkspaceHeader` | Sticky top bar with the mobile navigation trigger, global search, notifications bell, account avatar menu, sign-out confirmation, and sign-out error feedback. |
 | `GlobalSearch` | Functional search across applications, tasks, and contacts using existing list endpoints, with debounced results, Ctrl/Cmd+K focus, keyboard navigation, loading/empty/error states, and result links. |
 | `NotificationsMenu` | Bell button with a session-only unread indicator and a compact panel derived from existing dashboard activity data (overdue tasks, due-today and upcoming tasks, interviews, and assessments). It does not imply persistent notification delivery or read history. |
-| `ProfileMenu` | Avatar button with initials fallback and an accessible account dropdown showing the user's name, email, profile settings, settings, and sign out. Supports arrow-key navigation, Escape close, outside-click close, and focus restoration. |
+| `ProfileMenu` | Avatar button with initials fallback and an accessible account dropdown showing the user's name, email, `Account settings`, and `Sign out`. Supports arrow-key navigation, Escape close, outside-click close, and focus restoration. |
 | `app-navigation.ts` | Single source of truth for workspace navigation groups and active-route matching. |
 | `PageContainer` | `<main>` wrapper for authenticated pages with responsive padding, one shared left edge, and a required `narrow` or `wide` content width. |
 | `PageHeader` | Consistent page title, optional eyebrow, description, title add-on, and action area. |
@@ -198,7 +198,7 @@ Reusable UI lives in three layers:
 | `FilterChip` | Removable chip summarizing one active filter, used by the applications, tasks, and contacts pages. |
 | `FilterField` | Compact label and control wrapper for list filters (`text-xs font-medium text-secondary`), used by the tasks, contacts, and documents pages. |
 | `FormField` | Shared label, helper text, and error wrapper used by all feature forms. |
-| `ConfirmDialog` | Destructive/confirmation dialog built on `Dialog` and `Button`, with pending and error states. |
+| `ConfirmDialog` | Confirmation dialog built on `Dialog` and `Button`, with pending and error states. `tone` is `danger` by default; use `primary` for confirmations that are not destructive. `focusCancel` places initial focus on the cancel button. |
 
 ### Buttons
 
@@ -228,7 +228,7 @@ Buttons should have clear labels, consistent sizing, and 40px default height (44
 - Keep forms focused.
 - Provide obvious cancel and confirmation actions.
 - Support Escape, backdrop click, focus trapping, and focus restoration.
-- Confirm destructive actions with `ConfirmDialog`.
+- Confirm destructive actions with `ConfirmDialog`. Signing out also uses it, with the `primary` tone.
 
 ### List Rows
 
@@ -266,14 +266,14 @@ Rules:
 - The active item uses `bg-primary-light text-primary`, a filled icon weight, and `aria-current="page"`.
 - Inactive items use secondary text and a subtle hover background.
 - Navigation includes only real, production user routes. Development-only status copy stays on the public home page and page metadata; no dev-only navigation entries are shown in the workspace.
-- Account links are not duplicated in the sidebar. Settings and profile settings are available from the top-bar account menu on every viewport.
-- The top bar replaces the former section label with a functional global search field and exposes notifications and the account menu beside it. `Sign out` lives in the account menu, stays disabled until the session has loaded, shows a pending state, and reports errors in an alert banner.
+- Account links are not duplicated in the sidebar. `Account settings` is available from the top-bar account menu on every viewport.
+- The top bar replaces the former section label with a functional global search field and exposes notifications and the account menu beside it. `Sign out` lives in the account menu, which stays disabled until the session has loaded, and always opens a confirmation first.
 
 ### Global Header Controls
 
 - **Search:** searches applications (title and company), tasks (title and description), and contacts (name, company, email, and role) through the existing list endpoints. Results are grouped by record type, shown in a compact panel, and linked to the relevant application detail, tasks page, or contacts page. Typing is debounced; loading, empty, error/retry, and keyboard states are explicit. Ctrl/Cmd+K focuses the field; the shortcut has no visible hint and is exposed through `aria-keyshortcuts`. Arrow keys move through results, and Escape or outside click closes the panel and restores focus.
 - **Notifications:** derived from the existing dashboard response (overdue tasks, due-today tasks, upcoming tasks, interviews, and assessments). The bell shows a subtle dot and an accessible unread label only when items exist. Opening the panel marks items as seen for the current session only; there is no persistent read history, email delivery, or background job infrastructure. The panel includes loading, error/retry, and empty states and links to the related task list or application.
-- **Account menu:** a circular avatar button with initials derived from the user's display name. The dropdown shows the avatar, display name, email, `Profile settings` (`/settings#profile`), `Settings` (`/settings`), and `Sign out`. It supports ArrowUp/ArrowDown entry, roving arrow/Home/End navigation, Escape and outside-click close, and focus restoration to the avatar button.
+- **Account menu:** a circular avatar button with initials derived from the user's display name. The dropdown shows the avatar, display name, email, `Account settings` (`/settings`), and `Sign out` in the same neutral style. It supports ArrowUp/ArrowDown entry, roving arrow/Home/End navigation, Escape and outside-click close, and focus restoration to the avatar button. `Sign out` opens a `ConfirmDialog` ("Sign out?") with `Cancel` focused first; Cancel, Escape, the close button, and the backdrop return focus to the avatar. While signing out, the dialog shows a pending state and cannot be closed or submitted again. If it fails, the dialog closes and the error appears in the header alert banner.
 
 ### Responsive Header Rules
 

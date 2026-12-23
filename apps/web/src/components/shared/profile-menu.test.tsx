@@ -15,7 +15,6 @@ function renderMenu(overrides: Partial<Parameters<typeof ProfileMenu>[0]> = {}) 
   const props = {
     user,
     isLoading: false,
-    isLoggingOut: false,
     onSignOut: vi.fn(),
     ...overrides,
   };
@@ -47,16 +46,14 @@ describe("ProfileMenu", () => {
     expect(screen.getByText("Alex Jobseeker")).toBeVisible();
     expect(screen.getByText("alex@example.com")).toBeVisible();
     expect(
-      screen.getByRole("menuitem", { name: "Profile settings" }),
-    ).toHaveAttribute("href", "/settings#profile");
-    expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveAttribute(
-      "href",
-      "/settings",
-    );
-    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["Account settings", "Sign out"]);
+    const settings = screen.getByRole("menuitem", { name: "Account settings" });
+    expect(settings).toHaveAttribute("href", "/settings");
+    expect(settings).toHaveFocus();
     expect(
-      screen.getByRole("menuitem", { name: "Profile settings" }),
-    ).toHaveFocus();
+      screen.getByRole("menuitem", { name: "Sign out" }).className,
+    ).not.toContain("error");
   });
 
   it("supports arrow-key navigation, Escape close, and focus restoration", async () => {
@@ -67,21 +64,18 @@ describe("ProfileMenu", () => {
     trigger.focus();
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
 
-    const profile = screen.getByRole("menuitem", { name: "Profile settings" });
-    const settings = screen.getByRole("menuitem", { name: "Settings" });
+    const settings = screen.getByRole("menuitem", { name: "Account settings" });
     const signOut = screen.getByRole("menuitem", { name: "Sign out" });
-    expect(profile).toHaveFocus();
-
-    fireEvent.keyDown(profile, { key: "ArrowDown" });
     expect(settings).toHaveFocus();
+
     fireEvent.keyDown(settings, { key: "End" });
     expect(signOut).toHaveFocus();
     fireEvent.keyDown(signOut, { key: "ArrowDown" });
-    expect(profile).toHaveFocus();
-    fireEvent.keyDown(profile, { key: "ArrowUp" });
+    expect(settings).toHaveFocus();
+    fireEvent.keyDown(settings, { key: "ArrowUp" });
     expect(signOut).toHaveFocus();
     fireEvent.keyDown(signOut, { key: "Home" });
-    expect(profile).toHaveFocus();
+    expect(settings).toHaveFocus();
 
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => {
@@ -112,7 +106,7 @@ describe("ProfileMenu", () => {
     });
   });
 
-  it("closes and calls onSignOut when Sign out is chosen", async () => {
+  it("closes, focuses the avatar, and calls onSignOut when Sign out is chosen", async () => {
     const props = renderMenu();
     fireEvent.click(
       screen.getByRole("button", { name: "Account menu for Alex Jobseeker" }),
@@ -120,6 +114,9 @@ describe("ProfileMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
 
     expect(props.onSignOut).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", { name: "Account menu for Alex Jobseeker" }),
+    ).toHaveFocus();
     await waitFor(() => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });

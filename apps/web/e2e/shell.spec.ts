@@ -52,6 +52,10 @@ test("authenticated shell: login, navigation, and mobile drawer accessibility", 
     .getByRole("button", { name: "Account menu for Shell Tester" })
     .click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Sign out?" })
+    .getByRole("button", { name: "Sign out" })
+    .click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto("/app");
   await expect(page).toHaveURL(/\/login/);
@@ -191,14 +195,34 @@ test("dashboard header and panels fit target viewports without horizontal overfl
     const accountMenu = page.getByRole("menu", { name: "Account menu" });
     await expect(accountMenu).toBeVisible();
     await expect(
-      accountMenu.getByRole("menuitem", { name: "Profile settings" }),
-    ).toHaveAttribute("href", "/settings#profile");
+      accountMenu.getByRole("menuitem"),
+    ).toHaveText(["Account settings", "Sign out"]);
     await expect(
-      accountMenu.getByRole("menuitem", { name: "Settings", exact: true }),
+      accountMenu.getByRole("menuitem", { name: "Account settings" }),
     ).toHaveAttribute("href", "/settings");
     await expectPanelInViewport(page, accountMenu);
     await page.keyboard.press("Escape");
     await expect(accountMenu).toBeHidden();
+
+    const avatar = header.getByRole("button", {
+      name: `Account menu for ${name}`,
+    });
+    const signOutDialog = page.getByRole("alertdialog", { name: "Sign out?" });
+    const cancel = signOutDialog.getByRole("button", { name: "Cancel" });
+    for (const dismiss of [
+      () => cancel.click(),
+      () => page.keyboard.press("Escape"),
+      () => signOutDialog.getByRole("button", { name: "Close dialog" }).click(),
+    ]) {
+      await avatar.click();
+      await accountMenu.getByRole("menuitem", { name: "Sign out" }).click();
+      await expect(cancel).toBeFocused();
+      await expectPanelInViewport(page, signOutDialog);
+      await dismiss();
+      await expect(signOutDialog).toBeHidden();
+      await expect(avatar).toBeFocused();
+    }
+    await expect(page).toHaveURL(/\/app$/);
   }
 });
 

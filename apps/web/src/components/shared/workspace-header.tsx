@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Menu } from "lucide-react";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { ApiError } from "@/features/auth/lib/api";
+import { ConfirmDialog } from "./confirm-dialog";
 import { GlobalSearch } from "./global-search";
 import { NotificationsMenu } from "./notifications-menu";
 import { ProfileMenu } from "./profile-menu";
@@ -14,10 +15,16 @@ interface WorkspaceHeaderProps {
 
 export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
   const { user, isLoading, logout } = useAuth();
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function closeSignOutDialog() {
+    if (!isLoggingOut) setConfirmingSignOut(false);
+  }
+
   async function handleLogout() {
+    if (isLoggingOut) return;
     setError(null);
     setIsLoggingOut(true);
     try {
@@ -30,6 +37,8 @@ export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
       );
     } finally {
       setIsLoggingOut(false);
+      // Errors are reported in the header banner, so the dialog always closes.
+      setConfirmingSignOut(false);
     }
   }
 
@@ -54,10 +63,7 @@ export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
           <NotificationsMenu />
           <ProfileMenu
             isLoading={isLoading}
-            isLoggingOut={isLoggingOut}
-            onSignOut={() => {
-              void handleLogout();
-            }}
+            onSignOut={() => setConfirmingSignOut(true)}
             user={user}
           />
         </div>
@@ -69,6 +75,20 @@ export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
           </p>
         </div>
       )}
+      <ConfirmDialog
+        confirmLabel="Sign out"
+        description="You'll need to sign in again to access your account."
+        focusCancel
+        onClose={closeSignOutDialog}
+        onConfirm={() => {
+          void handleLogout();
+        }}
+        open={confirmingSignOut}
+        pending={isLoggingOut}
+        pendingLabel="Signing out..."
+        title="Sign out?"
+        tone="primary"
+      />
     </header>
   );
 }

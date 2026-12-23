@@ -168,4 +168,27 @@ describe("UI primitives", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete application" }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it("supports a primary confirmation that focuses Cancel first", () => {
+    const props = {
+      confirmLabel: "Continue",
+      description: "Please confirm.",
+      onClose: vi.fn(),
+      onConfirm: vi.fn(),
+      open: true,
+      title: "Continue?",
+    };
+    const { unmount } = render(<ConfirmDialog {...props} />);
+    expect(screen.getByRole("button", { name: "Close dialog" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveClass(
+      "bg-error",
+    );
+    unmount();
+
+    render(<ConfirmDialog {...props} focusCancel tone="primary" />);
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Continue" })).toHaveClass(
+      "bg-primary",
+    );
+  });
 });

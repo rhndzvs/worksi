@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 
@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   confirmDisabled?: boolean;
   error?: string | null;
   tone?: "danger" | "primary";
+  /** Focus the cancel button on open instead of the close button. */
+  focusCancel?: boolean;
 }
 
 export function ConfirmDialog({
@@ -32,7 +34,10 @@ export function ConfirmDialog({
   confirmDisabled = false,
   error,
   tone = "danger",
+  focusCancel = false,
 }: ConfirmDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
   return (
     <Dialog
       description={description}
@@ -41,6 +46,7 @@ export function ConfirmDialog({
           <Button
             disabled={pending}
             onClick={onClose}
+            ref={cancelRef}
             type="button"
             variant="outline"
           >
@@ -57,6 +63,7 @@ export function ConfirmDialog({
           </Button>
         </>
       }
+      initialFocusRef={focusCancel ? cancelRef : undefined}
       onClose={onClose}
       open={open}
       role="alertdialog"
