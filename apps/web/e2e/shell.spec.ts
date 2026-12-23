@@ -87,7 +87,8 @@ test("authenticated shell: login, navigation, and mobile drawer accessibility", 
 
   await openNavigation.click();
   await expect(dialog).toBeVisible();
-  await page.mouse.click(384, 422);
+  // Stay on the backdrop: the right edge is reserved for the scrollbar.
+  await page.mouse.click(350, 422);
   await expect(dialog).toBeHidden();
   await expect(openNavigation).toBeFocused();
 

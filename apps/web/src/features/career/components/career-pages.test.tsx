@@ -423,7 +423,14 @@ describe("career contact management", () => {
     });
 
     expect(await screen.findByText("Jamie Recruiter")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Applications" }));
+    const expandButton = screen.getByRole("button", {
+      name: "Show applications",
+    });
+    expect(expandButton).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(expandButton);
+    expect(
+      screen.getByRole("button", { name: "Hide applications" }),
+    ).toHaveAttribute("aria-expanded", "true");
 
     expect(await screen.findByText("Backend Engineer · Acme")).toBeVisible();
     expect(

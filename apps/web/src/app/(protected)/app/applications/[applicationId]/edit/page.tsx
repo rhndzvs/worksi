@@ -15,7 +15,7 @@ export default async function EditApplicationPage({
   await requireUser(`/app/applications/${applicationId}/edit`);
 
   return (
-    <PageContainer width="default">
+    <PageContainer width="narrow">
       <PageHeader
         actions={
           <Link

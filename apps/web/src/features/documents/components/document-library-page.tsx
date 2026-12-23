@@ -15,6 +15,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
+import { FilterField } from "@/components/shared/filter-field";
 import { FormField } from "@/components/shared/form-field";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
@@ -199,7 +200,7 @@ export function DocumentLibraryPage() {
   }
 
   return (
-    <PageContainer className="space-y-6 sm:space-y-8" width="default">
+    <PageContainer className="space-y-6 sm:space-y-8" width="wide">
       <PageHeader
         actions={
           <Button
@@ -215,7 +216,6 @@ export function DocumentLibraryPage() {
             {uploadOpen ? "Close upload form" : "Upload document"}
           </Button>
         }
-        description="Keep private copies of the documents you use in your career search."
         title="Documents"
       />
 
@@ -307,7 +307,7 @@ export function DocumentLibraryPage() {
       <section aria-label="Document library" className="space-y-4">
         <div className="rounded-xl border border-border bg-white p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_180px_auto]">
-            <FormField id="documents-search" label="Search documents">
+            <FilterField htmlFor="documents-search" label="Search documents">
               <div className="relative">
                 <Search
                   aria-hidden="true"
@@ -325,8 +325,8 @@ export function DocumentLibraryPage() {
                   value={search}
                 />
               </div>
-            </FormField>
-            <FormField id="documents-category" label="Category">
+            </FilterField>
+            <FilterField htmlFor="documents-category" label="Category">
               <Select
                 id="documents-category"
                 onChange={(event) => {
@@ -340,8 +340,8 @@ export function DocumentLibraryPage() {
                   <option key={value} value={value}>{label}</option>
                 ))}
               </Select>
-            </FormField>
-            <FormField id="documents-sort" label="Sort">
+            </FilterField>
+            <FilterField htmlFor="documents-sort" label="Sort">
               <Select
                 id="documents-sort"
                 onChange={(event) => setSortBy(event.target.value as typeof sortBy)}
@@ -351,7 +351,7 @@ export function DocumentLibraryPage() {
                 <option value="title">Title</option>
                 <option value="file_size">File size</option>
               </Select>
-            </FormField>
+            </FilterField>
             <div>
               <span
                 aria-hidden="true"

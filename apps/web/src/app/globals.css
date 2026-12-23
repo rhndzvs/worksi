@@ -55,6 +55,8 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    /* Keep page titles in place when a page does not need a scrollbar. */
+    scrollbar-gutter: stable;
   }
 
   body {

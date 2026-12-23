@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -29,6 +29,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { FilterChip } from "@/components/shared/filter-chip";
+import { FilterField } from "@/components/shared/filter-field";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
 import { PageHeader } from "@/components/shared/page-header";
@@ -86,28 +87,6 @@ function PageError({
   retrying: boolean;
 }) {
   return <ErrorState onRetry={onRetry} retrying={retrying} title={message} />;
-}
-
-function FilterField({
-  children,
-  htmlFor,
-  label,
-}: {
-  children: ReactNode;
-  htmlFor: string;
-  label: string;
-}) {
-  return (
-    <div>
-      <label
-        className="mb-1.5 block text-xs font-medium text-secondary"
-        htmlFor={htmlFor}
-      >
-        {label}
-      </label>
-      {children}
-    </div>
-  );
 }
 
 function TaskMetric({
@@ -420,7 +399,6 @@ export function TasksPage() {
             Add task
           </Button>
         }
-        description="Keep follow-ups and career activities moving, whether they belong to an application or stand on their own."
         title="Tasks"
       />
 
@@ -454,7 +432,7 @@ export function TasksPage() {
         aria-label="Task filters"
         className="rounded-xl border border-border bg-white p-4 sm:p-5"
       >
-        <div className="grid gap-3 min-[380px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid gap-3 min-[380px]:grid-cols-2 lg:grid-cols-3 min-[1440px]:grid-cols-6">
           <FilterField htmlFor="task-filter-status" label="Status">
             <Select
               aria-label="Filter tasks by status"
@@ -524,24 +502,30 @@ export function TasksPage() {
               <option value="upcoming">Due in the next 7 days</option>
             </Select>
           </FilterField>
+          <FilterField htmlFor="task-filter-sort" label="Sort by">
+            <Select
+              aria-label="Sort tasks by"
+              id="task-filter-sort"
+              onChange={(event) => {
+                setPage(1);
+                setSortBy(event.target.value as "due_at" | "created_at");
+              }}
+              value={sortBy}
+            >
+              <option value="due_at">Due date</option>
+              <option value="created_at">Creation date</option>
+            </Select>
+          </FilterField>
           <div>
-            <FilterField htmlFor="task-filter-sort" label="Sort by">
-              <Select
-                aria-label="Sort tasks by"
-                id="task-filter-sort"
-                onChange={(event) => {
-                  setPage(1);
-                  setSortBy(event.target.value as "due_at" | "created_at");
-                }}
-                value={sortBy}
-              >
-                <option value="due_at">Due date</option>
-                <option value="created_at">Creation date</option>
-              </Select>
-            </FilterField>
+            <span
+              aria-hidden="true"
+              className="mb-1.5 block text-xs font-medium text-secondary"
+            >
+              Order
+            </span>
             <Button
               aria-label={`Sort ${sortOrder === "asc" ? "descending" : "ascending"}`}
-              className="mt-2 w-full"
+              className="w-full"
               onClick={() => {
                 setPage(1);
                 setSortOrder((current) =>
@@ -633,18 +617,13 @@ export function TasksPage() {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-secondary">
-          {query.isSuccess
-            ? `${total} ${total === 1 ? "task" : "tasks"}${
-                hasFilters ? " matching your filters" : ""
-              }`
-            : "Filter and sort your follow-ups."}
-        </p>
-        <p className="text-xs text-secondary">
-          Tasks can be general or linked to an application.
-        </p>
-      </div>
+      <p className="text-sm text-secondary">
+        {query.isSuccess
+          ? `${total} ${total === 1 ? "task" : "tasks"}${
+              hasFilters ? " matching your filters" : ""
+            }`
+          : "Filter and sort your follow-ups."}
+      </p>
 
       <section aria-label="Tasks" aria-live="polite">
         {query.isLoading && <PageLoading label="Loading tasks..." />}
@@ -1181,38 +1160,30 @@ export function ContactsPage() {
             Add contact
           </Button>
         }
-        description="Keep recruiter and hiring team details together. Contacts are reusable across applications."
         title="Contacts"
       />
 
-      <section
-        aria-label="Contact search"
-        className="rounded-xl border border-border bg-white p-4 sm:p-5"
-      >
-        <label
-          className="mb-1.5 block text-xs font-medium text-secondary"
-          htmlFor="contact-search"
-        >
-          Search contacts
-        </label>
-        <div className="relative max-w-xl">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            aria-label="Search contacts"
-            className="pl-9"
-            id="contact-search"
-            onChange={(event) => {
-              setContactPage(1);
-              setSearch(event.target.value);
-            }}
-            placeholder="Name, company, role, or email"
-            type="search"
-            value={search}
-          />
-        </div>
+      <section aria-label="Contact search">
+        <FilterField htmlFor="contact-search" label="Search contacts">
+          <div className="relative max-w-xl">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              aria-label="Search contacts"
+              className="pl-9"
+              id="contact-search"
+              onChange={(event) => {
+                setContactPage(1);
+                setSearch(event.target.value);
+              }}
+              placeholder="Name, company, role, or email"
+              type="search"
+              value={search}
+            />
+          </div>
+        </FilterField>
       </section>
 
       {error && (
@@ -1224,18 +1195,13 @@ export function ContactsPage() {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-secondary">
-          {contactsQuery.isSuccess
-            ? `${total} ${total === 1 ? "contact" : "contacts"}${
-                hasSearch ? " matching your search" : ""
-              }`
-            : "Search your saved contacts."}
-        </p>
-        <p className="text-xs text-secondary">
-          Expand a contact to review its application associations.
-        </p>
-      </div>
+      <p className="text-sm text-secondary">
+        {contactsQuery.isSuccess
+          ? `${total} ${total === 1 ? "contact" : "contacts"}${
+              hasSearch ? " matching your search" : ""
+            }`
+          : "Search your saved contacts."}
+      </p>
 
       <section aria-label="Contacts" aria-live="polite">
         {contactsQuery.isLoading && <PageLoading label="Loading contacts..." />}
@@ -1360,7 +1326,7 @@ export function ContactsPage() {
                           type="button"
                           variant="outline"
                         >
-                          {expanded ? "Hide applications" : "Applications"}
+                          {expanded ? "Hide applications" : "Show applications"}
                         </Button>
                         <Button
                           onClick={() => {

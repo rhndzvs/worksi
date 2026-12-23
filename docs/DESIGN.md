@@ -144,7 +144,11 @@ Keep elevation flat. Use borders and background contrast instead of shadows. Mod
 ### Layout Guidelines
 
 - Use consistent page padding and vertical rhythm.
-- Keep content widths comfortable and readable.
+- Use two page widths, always set through `PageContainer`:
+  - `wide` (up to `max-w-7xl`): Dashboard, Applications, application details, Tasks, Contacts, and Documents.
+  - `narrow` (up to `max-w-3xl`, 768px): Data export, Settings, New application, and Edit application.
+- Every page starts at the same left edge. Both widths share one centered `max-w-7xl` frame and padding; narrow content is left-aligned inside it, never centered.
+- Scrollbar space is always reserved (`scrollbar-gutter: stable` in `globals.css`) so titles do not move between short and long pages or when a dialog locks scrolling.
 - Use whitespace to create separation instead of unnecessary dividers.
 - Avoid overcrowding tables and application cards.
 - Ensure layouts adapt naturally to smaller screens and never cause horizontal page overflow.
@@ -184,12 +188,13 @@ Reusable UI lives in three layers:
 | `NotificationsMenu` | Bell button with a session-only unread indicator and a compact panel derived from existing dashboard activity data (overdue tasks, due-today and upcoming tasks, interviews, and assessments). It does not imply persistent notification delivery or read history. |
 | `ProfileMenu` | Avatar button with initials fallback and an accessible account dropdown showing the user's name, email, profile settings, settings, and sign out. Supports arrow-key navigation, Escape close, outside-click close, and focus restoration. |
 | `app-navigation.ts` | Single source of truth for workspace navigation groups and active-route matching. |
-| `PageContainer` | Optional `<main>` wrapper for authenticated pages with responsive padding and `narrow` / `default` / `wide` widths. |
+| `PageContainer` | `<main>` wrapper for authenticated pages with responsive padding, one shared left edge, and a required `narrow` or `wide` content width. |
 | `PageHeader` | Consistent page title, optional eyebrow, description, title add-on, and action area. |
 | `EmptyState` | Centered, helpful empty state with optional icon and next action. |
 | `LoadingState` | Standard card-level loading placeholder with a spinner and polite `role="status"` announcement. |
 | `ErrorState` | Standard card-level error placeholder with optional retry (`Try again`) and extra actions, announced with `role="alert"`. |
 | `FilterChip` | Removable chip summarizing one active filter, used by the applications, tasks, and contacts pages. |
+| `FilterField` | Compact label and control wrapper for list filters (`text-xs font-medium text-secondary`), used by the tasks, contacts, and documents pages. |
 | `FormField` | Shared label, helper text, and error wrapper used by all feature forms. |
 | `ConfirmDialog` | Destructive/confirmation dialog built on `Dialog` and `Button`, with pending and error states. |
 
@@ -293,7 +298,7 @@ The dashboard (`/app`) is the workspace overview for a signed-in user. It compos
 
 ## 9. Applications
 
-The applications area (`/app/applications`, `/app/applications/new`, `/app/applications/[applicationId]`, and `/app/applications/[applicationId]/edit`) uses `PageContainer` (`width="wide"` for the list and detail, `width="default"` for forms), `PageHeader`, `Card`, `Button`, `Input`, `Select`, `Textarea`, `Badge`/`StatusBadge`, `EmptyState`, and `ConfirmDialog`.
+The applications area (`/app/applications`, `/app/applications/new`, `/app/applications/[applicationId]`, and `/app/applications/[applicationId]/edit`) uses `PageContainer` (`width="wide"` for the list and detail, `width="narrow"` for forms), `PageHeader`, `Card`, `Button`, `Input`, `Select`, `Textarea`, `Badge`/`StatusBadge`, `EmptyState`, and `ConfirmDialog`.
 
 - **List and filters:** search, status, employment type, work arrangement, sort field, and sort direction share one filter panel that stays visible in both List and Kanban views. Active filters appear as removable shared `FilterChip` items with a shared `Clear filters` action. Results summarize the total on the server, and pagination reports the current page and total.
 - **Saved and applied dates:** `date_saved` and `date_applied` are always shown as distinct values. The table shows separate `Saved` and `Applied` columns, with `Not applied` when no applied date exists; it never displays the saved date as the application date. Kanban cards and detail views use matching labels (`Saved`/`Applied`, `Date saved`/`Date applied`). The create/edit form labels the optional applied date as `Date applied` and notes the saved date when editing.
@@ -304,15 +309,15 @@ The applications area (`/app/applications`, `/app/applications/new`, `/app/appli
 
 ## 10. Career Management
 
-The Tasks (`/app/tasks`) and Contacts (`/app/contacts`) pages use `PageContainer width="wide"`, `PageHeader`, shared filter fields and `FilterChip` chips, card-based lists, `Dialog` forms built with shared `FormField`, and `ConfirmDialog` for deletion. Tasks also show summary metrics and status/priority/due-date badges. Contacts expand to show related applications and can be filtered by search.
+The Tasks (`/app/tasks`) and Contacts (`/app/contacts`) pages use `PageContainer width="wide"`, `PageHeader`, shared filter fields and `FilterChip` chips, card-based lists, `Dialog` forms built with shared `FormField`, and `ConfirmDialog` for deletion. Tasks also show summary metrics and status/priority/due-date badges. The sort direction control sits beside `Sort by` as its own `Order` field. Contacts have a single search field without a surrounding panel, and each contact expands to show related applications through a `Show applications` / `Hide applications` button.
 
 Application detail embeds interview, assessment, task, contact, and activity sections (`src/features/career/components/application-career-sections.tsx`) that reuse the same badges, dialogs, and form fields. Deletion of career records always confirms through `ConfirmDialog`.
 
 ## 11. Document Library and Data Export
 
-The Documents page (`/app/documents`) uses `PageContainer width="default"`, `PageHeader`, shared `Input`/`Select`/`Textarea`/`Button` controls, `Card`-based document rows with category `Badge`s, `EmptyState`, `LoadingState`/`ErrorState`, and `ConfirmDialog` for deletion. Upload validation accepts PDF, DOCX, DOC, TXT, PNG, JPG, and JPEG files up to the API-provided size limit.
+The Documents page (`/app/documents`) uses `PageContainer width="wide"`, `PageHeader`, shared `FilterField` filters, shared `Input`/`Select`/`Textarea`/`Button` controls, `Card`-based document rows with category `Badge`s, `EmptyState`, `LoadingState`/`ErrorState`, and `ConfirmDialog` for deletion. Upload validation accepts PDF, DOCX, DOC, TXT, PNG, JPG, and JPEG files up to the API-provided size limit.
 
-The Data export page (`/app/data-export`) uses `PageContainer width="default"`, `PageHeader`, a card wrapping a semantic `fieldset` of dataset checkboxes, and primary/outline export actions with pending and disabled states. Feedback uses `role="alert"` error banners and `role="status"` notices.
+The Data export page (`/app/data-export`) uses `PageContainer width="narrow"`, `PageHeader`, a card wrapping a semantic `fieldset` of dataset checkboxes (two columns from `sm`, one on mobile, read row by row), and primary/outline export actions with pending and disabled states. Feedback uses `role="alert"` error banners and `role="status"` notices.
 
 The application detail document section lets users associate an existing document or upload a new one, and confirms unlinking through `ConfirmDialog`.
 

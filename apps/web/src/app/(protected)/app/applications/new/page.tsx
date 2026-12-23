@@ -10,7 +10,7 @@ export default async function NewApplicationPage() {
   await requireUser("/app/applications/new");
 
   return (
-    <PageContainer width="default">
+    <PageContainer width="narrow">
       <PageHeader
         actions={
           <Link

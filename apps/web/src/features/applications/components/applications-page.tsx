@@ -236,7 +236,6 @@ export function ApplicationsPage() {
             Add application
           </Link>
         }
-        description="Review your opportunities in a list or by application status."
         title="Applications"
       />
 

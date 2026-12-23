@@ -86,7 +86,7 @@ export function DataExportPage() {
   }
 
   return (
-    <PageContainer className="space-y-6 sm:space-y-8" width="default">
+    <PageContainer className="space-y-6 sm:space-y-8" width="narrow">
       <PageHeader
         description="Download a copy of the career information saved in your account. Documents themselves are not included in CSV exports."
         title="Data export"
@@ -131,14 +131,14 @@ export function DataExportPage() {
                 One category downloads as CSV. Multiple categories download as one ZIP
                 containing separate CSV files.
               </p>
-              <div className="mt-4 divide-y divide-border">
+              <div className="mt-4 grid gap-x-6 sm:grid-cols-2">
                 {datasets.map(({ id, description }) => {
                   const label = EXPORT_DATASETS.find(([value]) => value === id)?.[1] ?? id;
                   return (
                     <label className="flex cursor-pointer gap-3 py-3" key={id}>
                       <input
                         checked={selected.includes(id)}
-                        className="mt-1 size-4 accent-primary"
+                        className="mt-1 size-4 shrink-0 accent-primary"
                         onChange={() => toggle(id)}
                         type="checkbox"
                       />
