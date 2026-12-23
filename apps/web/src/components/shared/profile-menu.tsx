@@ -12,6 +12,7 @@ import Link from "next/link";
 import { Loader2, LogOut, Settings, UserRound } from "lucide-react";
 import type { User } from "@/features/auth/types";
 import { useDismissable } from "@/hooks/use-dismissable";
+import { getMenuItems, handleMenuNavigation } from "@/lib/menu-navigation";
 import { cn } from "@/lib/utils";
 
 export function getInitials(name: string): string {
@@ -19,14 +20,6 @@ export function getInitials(name: string): string {
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
   return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
-}
-
-const MENU_ITEM_SELECTOR =
-  'a[role="menuitem"], button[role="menuitem"]:not(:disabled)';
-
-function menuItems(menu: HTMLElement | null): HTMLElement[] {
-  if (!menu) return [];
-  return Array.from(menu.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR));
 }
 
 interface ProfileMenuProps {
@@ -55,7 +48,7 @@ export function ProfileMenu({
 
   useEffect(() => {
     if (!open) return;
-    const items = menuItems(menuRef.current);
+    const items = getMenuItems(menuRef.current);
     const target =
       pendingFocusRef.current === "last" ? items[items.length - 1] : items[0];
     target?.focus();
@@ -81,22 +74,7 @@ export function ProfileMenu({
       setOpen(false);
       return;
     }
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
-      return;
-    }
-    const items = menuItems(menuRef.current);
-    if (items.length === 0) return;
-    event.preventDefault();
-    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
-    let nextIndex = 0;
-    if (event.key === "End") {
-      nextIndex = items.length - 1;
-    } else if (event.key === "ArrowDown") {
-      nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
-    } else if (event.key === "ArrowUp") {
-      nextIndex = currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
-    }
-    items[nextIndex]?.focus();
+    handleMenuNavigation(event, menuRef.current);
   }
 
   function handleBlur(event: FocusEvent<HTMLDivElement>) {

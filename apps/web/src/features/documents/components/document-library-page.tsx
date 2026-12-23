@@ -6,26 +6,27 @@ import {
   ArrowUp,
   Download,
   FileText,
+  Info,
   Pencil,
   Plus,
   Search,
   Trash2,
 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useState } from "react";
+import { flushSync } from "react-dom";
+import { ActionMenu } from "@/components/shared/action-menu";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { FilterField } from "@/components/shared/filter-field";
 import { FormField } from "@/components/shared/form-field";
+import { ListRow, ListRows } from "@/components/shared/list-row";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
 import { PageHeader } from "@/components/shared/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "../../auth/components/auth-provider";
 import { ApiError, apiDownload, apiRequest, saveDownload } from "../../auth/lib/api";
 import {
@@ -35,19 +36,13 @@ import {
   type DocumentCategory,
   type DocumentPage,
 } from "../types";
+import { formatFileSize } from "../lib/document-file";
+import { DocumentUploadDialog } from "./document-upload-dialog";
 
-const ACCEPTED_EXTENSIONS = new Set([
-  "pdf", "docx", "doc", "txt", "png", "jpg", "jpeg",
-]);
 const DEFAULT_UPLOAD_LIMIT = 10 * 1024 * 1024;
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
-}
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function formatDate(value: string): string {
@@ -60,10 +55,13 @@ function categoryLabel(category: DocumentCategory): string {
   return DOCUMENT_CATEGORIES.find(([value]) => value === category)?.[1] ?? "Other";
 }
 
+function actionsId(documentId: string): string {
+  return `document-actions-${documentId}`;
+}
+
 export function DocumentLibraryPage() {
   const { csrfToken } = useAuth();
   const queryClient = useQueryClient();
-  const formRef = useRef<HTMLFormElement>(null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [sortBy, setSortBy] = useState<"created_at" | "title" | "file_size">("created_at");
@@ -75,7 +73,7 @@ export function DocumentLibraryPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const documents = useQuery<DocumentPage>({
     queryKey: [...DOCUMENTS_QUERY_KEY, { search, category, sortBy, sortOrder, page }],
@@ -103,8 +101,6 @@ export function DocumentLibraryPage() {
       });
     },
     onSuccess: async () => {
-      formRef.current?.reset();
-      setSelectedFile(null);
       setUploadOpen(false);
       setError(null);
       setNotice("Document uploaded.");
@@ -128,8 +124,8 @@ export function DocumentLibraryPage() {
         csrfToken,
       });
     },
-    onSuccess: async () => {
-      setEditing(null);
+    onSuccess: async (_result, { document }) => {
+      closeEdit(document.id);
       setError(null);
       setNotice("Document details updated.");
       await queryClient.invalidateQueries({ queryKey: DOCUMENTS_QUERY_KEY });
@@ -158,32 +154,10 @@ export function DocumentLibraryPage() {
   const items = documents.data?.items ?? [];
   const totalPages = Math.max(1, Math.ceil((documents.data?.total ?? 0) / 20));
 
-  function submitUpload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    if (!(selectedFile instanceof File) || selectedFile.size === 0) {
-      setError("Choose a non-empty document to upload.");
-      return;
-    }
-    const extension = selectedFile.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!ACCEPTED_EXTENSIONS.has(extension)) {
-      setError("Choose a PDF, DOCX, DOC, TXT, PNG, JPG, or JPEG file.");
-      return;
-    }
-    if (selectedFile.size > uploadLimit) {
-      setError(`The file must be smaller than ${formatSize(uploadLimit)}.`);
-      return;
-    }
-    const payload = new FormData();
-    payload.set("file", selectedFile);
-    payload.set("category", String(form.get("category") ?? "other"));
-    const title = String(form.get("title") ?? "").trim();
-    const description = String(form.get("description") ?? "").trim();
-    if (title) payload.set("title", title);
-    if (description) payload.set("description", description);
-    setError(null);
-    setNotice(null);
-    upload.mutate(payload);
+  // The inline edit form replaces the row, so return focus to its menu button.
+  function closeEdit(documentId: string) {
+    flushSync(() => setEditing(null));
+    window.document.getElementById(actionsId(documentId))?.focus();
   }
 
   async function download(document: CareerDocument) {
@@ -206,20 +180,20 @@ export function DocumentLibraryPage() {
           <Button
             disabled={!csrfToken}
             onClick={() => {
-              setUploadOpen((value) => !value);
               setError(null);
+              setNotice(null);
+              setUploadOpen(true);
             }}
             type="button"
-            variant={uploadOpen ? "outline" : "primary"}
           >
             <Plus aria-hidden="true" className="size-4" />
-            {uploadOpen ? "Close upload form" : "Upload document"}
+            Upload document
           </Button>
         }
         title="Documents"
       />
 
-      {error && (
+      {error && !uploadOpen && (
         <p
           className="rounded-lg border border-error/20 bg-error-background px-3 py-2 text-sm text-error"
           role="alert"
@@ -234,74 +208,6 @@ export function DocumentLibraryPage() {
         >
           {notice}
         </p>
-      )}
-
-      {uploadOpen && (
-        <Card className="p-4 sm:p-6">
-          <form
-            className="grid gap-4 sm:grid-cols-2"
-            onSubmit={submitUpload}
-            ref={formRef}
-          >
-            <h2 className="text-base font-semibold text-foreground sm:col-span-2">
-              Upload a document
-            </h2>
-            <FormField
-              description={`PDF, DOCX, DOC, TXT, PNG, JPG, or JPEG · up to ${formatSize(uploadLimit)}`}
-              id="document-file"
-              label="Document file"
-            >
-              <input
-                accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg"
-                aria-label="Document file"
-                className="block w-full text-sm text-secondary file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-border file:bg-white file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-subtle"
-                id="document-file"
-                name="file"
-                onChange={(event) => setSelectedFile(event.currentTarget.files?.[0] ?? null)}
-                required
-                type="file"
-              />
-            </FormField>
-            <FormField id="upload-document-title" label="Title (optional)">
-              <Input
-                id="upload-document-title"
-                maxLength={160}
-                name="title"
-                placeholder="Defaults to the file name"
-              />
-            </FormField>
-            <FormField id="upload-document-category" label="Category">
-              <Select defaultValue="resume" id="upload-document-category" name="category">
-                {DOCUMENT_CATEGORIES.map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </Select>
-            </FormField>
-            <FormField
-              className="sm:col-span-2"
-              id="upload-document-description"
-              label="Description (optional)"
-            >
-              <Textarea id="upload-document-description" name="description" rows={2} />
-            </FormField>
-            <div className="flex justify-end gap-2 sm:col-span-2">
-              <Button
-                onClick={() => setUploadOpen(false)}
-                type="button"
-                variant="outline"
-              >
-                Cancel
-              </Button>
-              <Button
-                disabled={!csrfToken}
-                loading={upload.isPending}
-                type="submit"
-              >
-                {upload.isPending ? "Uploading..." : "Save document"}
-              </Button>
-            </div>
-          </form>
-        </Card>
       )}
 
       <section aria-label="Document library" className="space-y-4">
@@ -395,136 +301,166 @@ export function DocumentLibraryPage() {
           />
         )}
         {items.length > 0 && (
-          <Card>
-            <ul className="divide-y divide-border px-4 sm:px-5">
-              {items.map((document) => (
-                <li className="py-4" key={document.id}>
-                  {editing?.id === document.id ? (
-                    <form
-                      className="grid gap-3 sm:grid-cols-3"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const data = new FormData(event.currentTarget);
-                        update.mutate({
-                          document,
-                          payload: {
-                            title: String(data.get("title") ?? "").trim(),
-                            category: String(data.get("category")) as DocumentCategory,
-                            description: String(data.get("description") ?? "").trim() || null,
-                          },
-                        });
-                      }}
+          <ListRows>
+            {items.map((document) =>
+              editing?.id === document.id ? (
+                <li className="px-4 py-4 sm:px-5" key={document.id}>
+                  <form
+                    className="grid gap-3 sm:grid-cols-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const data = new FormData(event.currentTarget);
+                      update.mutate({
+                        document,
+                        payload: {
+                          title: String(data.get("title") ?? "").trim(),
+                          category: String(data.get("category")) as DocumentCategory,
+                          description: String(data.get("description") ?? "").trim() || null,
+                        },
+                      });
+                    }}
+                  >
+                    <FormField id={`edit-document-title-${document.id}`} label="Title">
+                      <Input
+                        autoFocus
+                        defaultValue={document.title}
+                        id={`edit-document-title-${document.id}`}
+                        maxLength={160}
+                        name="title"
+                        required
+                      />
+                    </FormField>
+                    <FormField
+                      id={`edit-document-category-${document.id}`}
+                      label="Category"
                     >
-                      <FormField id={`edit-document-title-${document.id}`} label="Title">
-                        <Input
-                          defaultValue={document.title}
-                          id={`edit-document-title-${document.id}`}
-                          maxLength={160}
-                          name="title"
-                          required
-                        />
-                      </FormField>
-                      <FormField
+                      <Select
+                        defaultValue={document.category}
                         id={`edit-document-category-${document.id}`}
-                        label="Category"
+                        name="category"
                       >
-                        <Select
-                          defaultValue={document.category}
-                          id={`edit-document-category-${document.id}`}
-                          name="category"
-                        >
-                          {DOCUMENT_CATEGORIES.map(([value, label]) => (
-                            <option key={value} value={value}>{label}</option>
-                          ))}
-                        </Select>
-                      </FormField>
-                      <FormField
+                        {DOCUMENT_CATEGORIES.map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </Select>
+                    </FormField>
+                    <FormField
+                      id={`edit-document-description-${document.id}`}
+                      label="Description"
+                    >
+                      <Input
+                        defaultValue={document.description ?? ""}
                         id={`edit-document-description-${document.id}`}
-                        label="Description"
+                        name="description"
+                      />
+                    </FormField>
+                    <div className="flex justify-end gap-2 sm:col-span-3">
+                      <Button
+                        onClick={() => closeEdit(document.id)}
+                        size="sm"
+                        type="button"
+                        variant="outline"
                       >
-                        <Input
-                          defaultValue={document.description ?? ""}
-                          id={`edit-document-description-${document.id}`}
-                          name="description"
-                        />
-                      </FormField>
-                      <div className="flex justify-end gap-2 sm:col-span-3">
-                        <Button
-                          onClick={() => setEditing(null)}
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          Cancel
-                        </Button>
-                        <Button loading={update.isPending} size="sm" type="submit">
-                          Save details
-                        </Button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="truncate text-sm font-semibold text-foreground">
-                            {document.title}
-                          </h2>
-                          <Badge variant="outline">
-                            {categoryLabel(document.category)}
-                          </Badge>
-                        </div>
-                        <p className="mt-1 break-all text-sm text-secondary">
-                          {document.original_filename}
-                        </p>
-                        <p className="mt-1 text-xs text-secondary">
-                          {formatSize(document.file_size)} · Uploaded {formatDate(document.created_at)} ·{" "}
-                          {document.associated_application_count}{" "}
-                          {document.associated_application_count === 1
-                            ? "application"
-                            : "applications"}
-                        </p>
-                        {document.description && (
-                          <p className="mt-1 text-sm text-secondary">
-                            {document.description}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 flex-wrap gap-2">
-                        <Button
-                          disabled={downloading === document.id}
-                          onClick={() => void download(document)}
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          <Download aria-hidden="true" className="size-4" />
-                          {downloading === document.id ? "Downloading..." : "Download"}
-                        </Button>
-                        <Button
-                          onClick={() => setEditing(document)}
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          <Pencil aria-hidden="true" className="size-4" />
-                          Edit
-                        </Button>
-                        <Button
-                          onClick={() => setDeleting(document)}
-                          size="sm"
-                          type="button"
-                          variant="destructive-outline"
-                        >
-                          <Trash2 aria-hidden="true" className="size-4" />
-                          Delete
-                        </Button>
-                      </div>
+                        Cancel
+                      </Button>
+                      <Button loading={update.isPending} size="sm" type="submit">
+                        Save details
+                      </Button>
                     </div>
-                  )}
+                  </form>
                 </li>
-              ))}
-            </ul>
-          </Card>
+              ) : (
+                <ListRow
+                  action={
+                    <Button
+                      disabled={downloading === document.id}
+                      onClick={() => void download(document)}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      <Download aria-hidden="true" className="size-3.5" />
+                      {downloading === document.id
+                        ? "Downloading..."
+                        : "Download"}
+                    </Button>
+                  }
+                  details={[
+                    categoryLabel(document.category),
+                    formatFileSize(document.file_size),
+                    `Uploaded ${formatDate(document.created_at)}`,
+                    `${document.associated_application_count} ${
+                      document.associated_application_count === 1
+                        ? "application"
+                        : "applications"
+                    }`,
+                  ]}
+                  key={document.id}
+                  menu={
+                    <ActionMenu
+                      items={[
+                        {
+                          label: "Edit",
+                          icon: Pencil,
+                          onSelect: () => {
+                            setError(null);
+                            setEditing(document);
+                          },
+                        },
+                        {
+                          label:
+                            expandedId === document.id
+                              ? "Hide details"
+                              : "Show details",
+                          icon: Info,
+                          onSelect: () =>
+                            setExpandedId((current) =>
+                              current === document.id ? null : document.id,
+                            ),
+                        },
+                        {
+                          label: "Delete",
+                          icon: Trash2,
+                          onSelect: () => {
+                            setError(null);
+                            setDeleting(document);
+                          },
+                          tone: "danger",
+                        },
+                      ]}
+                      label={`More actions for ${document.title}`}
+                      triggerId={actionsId(document.id)}
+                    />
+                  }
+                  supporting={
+                    <p className="truncate text-secondary">
+                      {[document.original_filename, document.description]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  }
+                  title={document.title}
+                >
+                  {expandedId === document.id && (
+                    <dl className="mt-4 space-y-3 rounded-lg border border-border bg-subtle/40 p-4 text-sm text-secondary">
+                      <div>
+                        <dt className="text-xs font-semibold">File name</dt>
+                        <dd className="mt-1 break-all">
+                          {document.original_filename}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold">Description</dt>
+                        <dd className="mt-1 whitespace-pre-wrap leading-6 [overflow-wrap:anywhere]">
+                          {document.description || "No description"}
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
+                </ListRow>
+              ),
+            )}
+          </ListRows>
         )}
 
         {documents.isSuccess && documents.data.total > 0 && (
@@ -559,6 +495,23 @@ export function DocumentLibraryPage() {
           </nav>
         )}
       </section>
+
+      {uploadOpen && (
+        <DocumentUploadDialog
+          disabled={!csrfToken}
+          error={error}
+          maxSize={uploadLimit}
+          onClose={() => {
+            setError(null);
+            setUploadOpen(false);
+          }}
+          onSubmit={(payload) => {
+            setError(null);
+            upload.mutate(payload);
+          }}
+          pending={upload.isPending}
+        />
+      )}
 
       <ConfirmDialog
         confirmDisabled={!csrfToken}

@@ -6,36 +6,35 @@ import { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  CalendarClock,
+  Ban,
   Check,
   ChevronLeft,
   ChevronRight,
-  CircleAlert,
-  Clock,
   ExternalLink,
   ListTodo,
   Mail,
+  Pause,
   Pencil,
   Phone,
+  Play,
   Plus,
   RotateCcw,
   Search,
   SearchX,
   Trash2,
   Users,
-  type LucideIcon,
 } from "lucide-react";
+import { ActionMenu, type ActionMenuItem } from "@/components/shared/action-menu";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { FilterChip } from "@/components/shared/filter-chip";
 import { FilterField } from "@/components/shared/filter-field";
+import { ListRow, ListRows } from "@/components/shared/list-row";
 import { LoadingState } from "@/components/shared/loading-state";
 import { PageContainer } from "@/components/shared/page-container";
 import { PageHeader } from "@/components/shared/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -43,7 +42,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useAuth } from "../../auth/components/auth-provider";
 import { ApiError, apiRequest } from "../../auth/lib/api";
-import { dashboardQueryOptions } from "../../dashboard/lib/query";
 import { DASHBOARD_QUERY_KEY } from "../../dashboard/types";
 import {
   CAREER_QUERY_KEY,
@@ -59,13 +57,15 @@ import {
   TASK_STATUS_OPTIONS,
   TASK_TYPE_OPTIONS,
   TaskDueBadge,
-  TaskPriorityBadge,
   TaskStatusBadge,
   formatDateTime,
   formatLabel,
   localDateTimeInput,
   readText,
 } from "./career-ui";
+
+const ROW_LINK_CLASSES =
+  "rounded text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 
 function message(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
@@ -85,42 +85,6 @@ function PageError({
   retrying: boolean;
 }) {
   return <ErrorState onRetry={onRetry} retrying={retrying} title={message} />;
-}
-
-function TaskMetric({
-  icon: Icon,
-  label,
-  tone,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  tone: "error" | "primary" | "secondary";
-  value: number | undefined;
-}) {
-  const toneClass = {
-    error: "text-error",
-    primary: "text-primary",
-    secondary: "text-secondary",
-  }[tone];
-  return (
-    <div className="flex items-start gap-3">
-      <span
-        className={cn(
-          "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-subtle",
-          toneClass,
-        )}
-      >
-        <Icon aria-hidden="true" className="size-4" />
-      </span>
-      <div>
-        <p className="text-lg font-semibold leading-tight tabular-nums text-foreground">
-          {value ?? "—"}
-        </p>
-        <p className="text-xs leading-5 text-secondary">{label}</p>
-      </div>
-    </div>
-  );
 }
 
 function TaskFormDialog({
@@ -276,7 +240,6 @@ export function TasksPage() {
       (await apiRequest<CareerPage<CareerTask>>(`/tasks?${params}`)).data,
     retry: false,
   });
-  const reminders = useQuery(dashboardQueryOptions);
   const save = useMutation({
     mutationFn: async ({
       task,
@@ -378,6 +341,50 @@ export function TasksPage() {
     setPage(1);
   }
 
+  function taskMenuItems(task: CareerTask): ActionMenuItem[] {
+    const items: ActionMenuItem[] = [
+      {
+        label: "Edit",
+        icon: Pencil,
+        onSelect: () => {
+          setError(null);
+          setTaskForm(task);
+        },
+      },
+    ];
+    if (task.status === "pending") {
+      items.push({
+        label: "Start",
+        icon: Play,
+        onSelect: () => updateStatus.mutate({ task, next: "in_progress" }),
+      });
+    }
+    if (task.status === "in_progress") {
+      items.push({
+        label: "Set pending",
+        icon: Pause,
+        onSelect: () => updateStatus.mutate({ task, next: "pending" }),
+      });
+    }
+    if (task.status === "pending" || task.status === "in_progress") {
+      items.push({
+        label: "Cancel task",
+        icon: Ban,
+        onSelect: () => updateStatus.mutate({ task, next: "cancelled" }),
+      });
+    }
+    items.push({
+      label: "Delete",
+      icon: Trash2,
+      onSelect: () => {
+        setError(null);
+        setDeleting(task);
+      },
+      tone: "danger",
+    });
+    return items;
+  }
+
   return (
     <PageContainer className="space-y-6 sm:space-y-8" width="wide">
       <PageHeader
@@ -395,32 +402,6 @@ export function TasksPage() {
         }
         title="Tasks"
       />
-
-      <Card className="grid gap-5 p-4 sm:grid-cols-3 sm:p-5">
-        <TaskMetric
-          icon={CircleAlert}
-          label="Overdue tasks"
-          tone="error"
-          value={reminders.data?.overdue_task_count}
-        />
-        <TaskMetric
-          icon={Clock}
-          label="Due today"
-          tone="primary"
-          value={reminders.data?.tasks_due_today_count}
-        />
-        <TaskMetric
-          icon={CalendarClock}
-          label="Due in the next 7 days"
-          tone="secondary"
-          value={reminders.data?.upcoming_task_count}
-        />
-      </Card>
-      {reminders.isError && (
-        <p className="text-sm text-error" role="alert">
-          Unable to load reminder counts.
-        </p>
-      )}
 
       <section
         aria-label="Task filters"
@@ -650,166 +631,97 @@ export function TasksPage() {
           />
         )}
         {tasks.length > 0 && (
-          <Card className="overflow-hidden">
-            <ul className="divide-y divide-border">
-              {tasks.map((task) => {
-                const closed =
-                  task.status === "completed" ||
-                  task.status === "cancelled";
-                return (
-                  <li
-                    className={cn(
-                      "px-4 py-4 sm:px-5",
-                      task.status === "completed" && "bg-subtle/50",
-                    )}
-                    key={task.id}
-                  >
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2
-                            className={cn(
-                              "break-words text-sm font-semibold text-foreground",
-                              task.status === "completed" &&
-                                "text-secondary line-through decoration-border",
-                            )}
-                          >
-                            {task.title}
-                          </h2>
-                          <TaskStatusBadge status={task.status} />
-                          <TaskDueBadge task={task} />
-                        </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary">
-                          <span>
-                            {TASK_TYPE_OPTIONS.find(
-                              (option) => option.value === task.type,
-                            )?.label ?? formatLabel(task.type)}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <time dateTime={task.due_at ?? undefined}>
-                            {formatDateTime(task.due_at, "No due date")}
-                          </time>
-                          <span aria-hidden="true">·</span>
-                          <Badge variant="outline">
-                            {task.application_id
-                              ? "Application task"
-                              : "General task"}
-                          </Badge>
-                          {task.application_id && (
-                            <Link
-                              className="rounded font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                              href={`/app/applications/${task.application_id}`}
-                            >
-                              View application
-                            </Link>
-                          )}
-                        </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <TaskPriorityBadge priority={task.priority} />
-                        </div>
-                        {task.description && (
-                          <p className="mt-2 max-w-3xl whitespace-pre-wrap break-words text-sm leading-6 text-secondary">
-                            {task.description}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 flex-wrap gap-2">
-                        <Button
-                          onClick={() => {
-                            setError(null);
-                            setTaskForm(task);
-                          }}
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          <Pencil aria-hidden="true" className="size-3.5" />
-                          Edit
-                        </Button>
-                        <Button
-                          onClick={() =>
-                            updateStatus.mutate({
-                              task,
-                              next: closed ? "pending" : "completed",
-                            })
-                          }
-                          size="sm"
-                          type="button"
-                          variant={closed ? "outline" : "primary"}
-                        >
-                          {closed ? (
-                            <>
-                              <RotateCcw
-                                aria-hidden="true"
-                                className="size-3.5"
-                              />
-                              Reopen
-                            </>
-                          ) : (
-                            <>
-                              <Check
-                                aria-hidden="true"
-                                className="size-3.5"
-                              />
-                              Complete
-                            </>
-                          )}
-                        </Button>
-                        {(task.status === "pending" ||
-                          task.status === "in_progress") && (
-                          <Button
-                            onClick={() =>
-                              updateStatus.mutate({
-                                task,
-                                next:
-                                  task.status === "pending"
-                                    ? "in_progress"
-                                    : "pending",
-                              })
-                            }
-                            size="sm"
-                            type="button"
-                            variant="ghost"
-                          >
-                            {task.status === "pending"
-                              ? "Start"
-                              : "Set pending"}
-                          </Button>
-                        )}
-                        {!closed && (
-                          <Button
-                            onClick={() =>
-                              updateStatus.mutate({
-                                task,
-                                next: "cancelled",
-                              })
-                            }
-                            size="sm"
-                            type="button"
-                            variant="ghost"
-                          >
-                            Cancel task
-                          </Button>
-                        )}
-                        <Button
-                          onClick={() => {
-                            setError(null);
-                            setDeleting(task);
-                          }}
-                          size="sm"
-                          type="button"
-                          variant="destructive-outline"
-                        >
-                          <Trash2 aria-hidden="true" className="size-3.5" />
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
+          <ListRows>
+            {tasks.map((task) => {
+              const closed =
+                task.status === "completed" || task.status === "cancelled";
+              const completed = task.status === "completed";
+              return (
+                <ListRow
+                  action={
+                    <Button
+                      onClick={() =>
+                        updateStatus.mutate({
+                          task,
+                          next: closed ? "pending" : "completed",
+                        })
+                      }
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      {closed ? (
+                        <RotateCcw aria-hidden="true" className="size-3.5" />
+                      ) : (
+                        <Check aria-hidden="true" className="size-3.5" />
+                      )}
+                      {closed ? "Reopen" : "Complete"}
+                    </Button>
+                  }
+                  badges={
+                    <>
+                      <TaskStatusBadge status={task.status} />
+                      {(task.overdue || task.due_today) && (
+                        <TaskDueBadge task={task} />
+                      )}
+                    </>
+                  }
+                  className={completed ? "bg-subtle/50" : undefined}
+                  details={[
+                    TASK_TYPE_OPTIONS.find(
+                      (option) => option.value === task.type,
+                    )?.label ?? formatLabel(task.type),
+                    task.due_at ? (
+                      <time dateTime={task.due_at} key="due">
+                        Due {formatDateTime(task.due_at)}
+                      </time>
+                    ) : (
+                      "No due date"
+                    ),
+                    <span
+                      className={
+                        task.priority === "high"
+                          ? "font-medium text-foreground"
+                          : undefined
+                      }
+                      key="priority"
+                    >
+                      {formatLabel(task.priority)} priority
+                    </span>,
+                    task.application_id && (
+                      <Link
+                        className={ROW_LINK_CLASSES}
+                        href={`/app/applications/${task.application_id}`}
+                        key="application"
+                      >
+                        View application
+                      </Link>
+                    ),
+                  ]}
+                  key={task.id}
+                  menu={
+                    <ActionMenu
+                      items={taskMenuItems(task)}
+                      label={`More actions for ${task.title}`}
+                    />
+                  }
+                  supporting={
+                    task.description && (
+                      <p className="truncate text-secondary">
+                        {task.description}
+                      </p>
+                    )
+                  }
+                  title={task.title}
+                  titleClassName={
+                    completed
+                      ? "text-secondary line-through decoration-border"
+                      : undefined
+                  }
+                />
+              );
+            })}
+          </ListRows>
         )}
       </section>
 
@@ -1222,198 +1134,189 @@ export function ContactsPage() {
           />
         )}
         {contacts.length > 0 && (
-          <Card className="overflow-hidden">
-            <ul className="divide-y divide-border">
-              {contacts.map((contact) => {
-                const expanded = selectedId === contact.id;
-                return (
-                  <li className="px-4 py-4 sm:px-5" key={contact.id}>
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="break-words text-sm font-semibold text-foreground">
-                            {contact.full_name}
-                          </h2>
-                          {contact.company_name && (
-                            <Badge variant="outline">
-                              {contact.company_name}
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="mt-1 text-sm text-secondary">
-                          {[contact.role, contact.company_name]
-                            .filter(Boolean)
-                            .join(" · ") || "No role or company recorded"}
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                          {contact.email && (
-                            <a
-                              className="inline-flex max-w-full items-center gap-1.5 rounded text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                              href={`mailto:${contact.email}`}
-                            >
-                              <Mail
-                                aria-hidden="true"
-                                className="size-3.5 shrink-0"
-                              />
-                              <span className="break-all">{contact.email}</span>
-                            </a>
-                          )}
-                          {contact.phone && (
-                            <a
-                              className="inline-flex items-center gap-1.5 rounded text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                              href={`tel:${contact.phone}`}
-                            >
-                              <Phone
-                                aria-hidden="true"
-                                className="size-3.5 shrink-0"
-                              />
-                              {contact.phone}
-                            </a>
-                          )}
-                          {!contact.email && !contact.phone && (
-                            <span className="text-xs text-muted-foreground">
-                              No email or phone recorded.
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 flex-wrap gap-2">
-                        <Button
-                          aria-expanded={expanded}
-                          onClick={() =>
-                            setSelectedId(expanded ? null : contact.id)
-                          }
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          {expanded ? "Hide applications" : "Show applications"}
-                        </Button>
-                        <Button
-                          onClick={() => {
+          <ListRows>
+            {contacts.map((contact) => {
+              const expanded = selectedId === contact.id;
+              return (
+                <ListRow
+                  action={
+                    <Button
+                      aria-expanded={expanded}
+                      onClick={() =>
+                        setSelectedId(expanded ? null : contact.id)
+                      }
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      {expanded ? "Hide applications" : "Show applications"}
+                    </Button>
+                  }
+                  details={
+                    contact.role || contact.company_name
+                      ? [contact.role, contact.company_name]
+                      : ["No role or company recorded"]
+                  }
+                  key={contact.id}
+                  menu={
+                    <ActionMenu
+                      items={[
+                        {
+                          label: "Edit",
+                          icon: Pencil,
+                          onSelect: () => {
                             setError(null);
                             setContactForm(contact);
-                          }}
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          <Pencil aria-hidden="true" className="size-3.5" />
-                          Edit
-                        </Button>
-                        <Button
-                          onClick={() => {
+                          },
+                        },
+                        {
+                          label: "Delete",
+                          icon: Trash2,
+                          onSelect: () => {
                             setError(null);
                             setDeleting(contact);
-                          }}
-                          size="sm"
-                          type="button"
-                          variant="destructive-outline"
-                        >
-                          <Trash2 aria-hidden="true" className="size-3.5" />
-                          Delete
-                        </Button>
-                      </div>
-                    </div>
-
-                    {expanded && (
-                      <div className="mt-4 rounded-lg border border-border bg-subtle/40 p-4">
-                        {(contact.linkedin_url || contact.profile_url) && (
-                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                            {contact.linkedin_url && (
-                              <a
-                                className="inline-flex items-center gap-1.5 rounded font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                                href={contact.linkedin_url}
-                                rel="noreferrer"
-                                target="_blank"
-                              >
-                                <ExternalLink
-                                  aria-hidden="true"
-                                  className="size-3.5"
-                                />
-                                LinkedIn profile
-                              </a>
+                          },
+                          tone: "danger",
+                        },
+                      ]}
+                      label={`More actions for ${contact.full_name}`}
+                    />
+                  }
+                  supporting={
+                    (contact.email || contact.phone) && (
+                      <div className="flex flex-wrap gap-x-4 gap-y-1">
+                        {contact.email && (
+                          <a
+                            className={cn(
+                              ROW_LINK_CLASSES,
+                              "inline-flex max-w-full items-center gap-1.5",
                             )}
-                            {contact.profile_url && (
-                              <a
-                                className="inline-flex items-center gap-1.5 rounded font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                                href={contact.profile_url}
-                                rel="noreferrer"
-                                target="_blank"
-                              >
-                                <ExternalLink
-                                  aria-hidden="true"
-                                  className="size-3.5"
-                                />
-                                Other profile
-                              </a>
-                            )}
-                          </div>
-                        )}
-                        {contact.notes && (
-                          <div
-                            className={
-                              contact.linkedin_url || contact.profile_url
-                                ? "mt-3"
-                                : undefined
-                            }
+                            href={`mailto:${contact.email}`}
                           >
-                            <h3 className="text-xs font-semibold text-secondary">
-                              Notes
-                            </h3>
-                            <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-secondary">
-                              {contact.notes}
-                            </p>
-                          </div>
-                        )}
-                        <div className="mt-3">
-                          <h3 className="text-xs font-semibold text-secondary">
-                            Associated applications
-                          </h3>
-                          {applicationsQuery.isLoading && (
-                            <CareerInlineLoading label="Loading applications..." />
-                          )}
-                          {applicationsQuery.isError && (
-                            <CareerInlineError
-                              message="Unable to load associated applications."
-                              onRetry={() => {
-                                void applicationsQuery.refetch();
-                              }}
-                              retrying={applicationsQuery.isFetching}
+                            <Mail
+                              aria-hidden="true"
+                              className="size-3.5 shrink-0"
                             />
-                          )}
-                          {applicationsQuery.isSuccess &&
-                            selectedApplications.length === 0 && (
-                              <p className="mt-2 text-sm text-secondary">
-                                This contact is not associated with an
-                                application.
-                              </p>
+                            <span className="break-all">{contact.email}</span>
+                          </a>
+                        )}
+                        {contact.phone && (
+                          <a
+                            className={cn(
+                              ROW_LINK_CLASSES,
+                              "inline-flex max-w-full items-center gap-1.5",
                             )}
-                          {selectedApplications.length > 0 && (
-                            <ul className="mt-2 space-y-1">
-                              {selectedApplications.map((application) => (
-                                <li key={application.id}>
-                                  <Link
-                                    className="inline-flex max-w-full items-center gap-1.5 rounded text-sm font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                                    href={`/app/applications/${application.id}`}
-                                  >
-                                    <span className="break-words">
-                                      {application.job_title} ·{" "}
-                                      {application.company.name}
-                                    </span>
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
+                            href={`tel:${contact.phone}`}
+                          >
+                            <Phone
+                              aria-hidden="true"
+                              className="size-3.5 shrink-0"
+                            />
+                            <span className="break-all">{contact.phone}</span>
+                          </a>
+                        )}
+                      </div>
+                    )
+                  }
+                  title={contact.full_name}
+                >
+                  {expanded && (
+                    <div className="mt-4 rounded-lg border border-border bg-subtle/40 p-4">
+                      {(contact.linkedin_url || contact.profile_url) && (
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                          {contact.linkedin_url && (
+                            <a
+                              className="inline-flex items-center gap-1.5 rounded font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                              href={contact.linkedin_url}
+                              rel="noreferrer"
+                              target="_blank"
+                            >
+                              <ExternalLink
+                                aria-hidden="true"
+                                className="size-3.5"
+                              />
+                              LinkedIn profile
+                            </a>
+                          )}
+                          {contact.profile_url && (
+                            <a
+                              className="inline-flex items-center gap-1.5 rounded font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                              href={contact.profile_url}
+                              rel="noreferrer"
+                              target="_blank"
+                            >
+                              <ExternalLink
+                                aria-hidden="true"
+                                className="size-3.5"
+                              />
+                              Other profile
+                            </a>
                           )}
                         </div>
+                      )}
+                      {contact.notes && (
+                        <div
+                          className={
+                            contact.linkedin_url || contact.profile_url
+                              ? "mt-3"
+                              : undefined
+                          }
+                        >
+                          <h3 className="text-xs font-semibold text-secondary">
+                            Notes
+                          </h3>
+                          <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-secondary">
+                            {contact.notes}
+                          </p>
+                        </div>
+                      )}
+                      <div className="mt-3">
+                        <h3 className="text-xs font-semibold text-secondary">
+                          Associated applications
+                        </h3>
+                        {applicationsQuery.isLoading && (
+                          <CareerInlineLoading label="Loading applications..." />
+                        )}
+                        {applicationsQuery.isError && (
+                          <CareerInlineError
+                            message="Unable to load associated applications."
+                            onRetry={() => {
+                              void applicationsQuery.refetch();
+                            }}
+                            retrying={applicationsQuery.isFetching}
+                          />
+                        )}
+                        {applicationsQuery.isSuccess &&
+                          selectedApplications.length === 0 && (
+                            <p className="mt-2 text-sm text-secondary">
+                              This contact is not associated with an
+                              application.
+                            </p>
+                          )}
+                        {selectedApplications.length > 0 && (
+                          <ul className="mt-2 space-y-1">
+                            {selectedApplications.map((application) => (
+                              <li key={application.id}>
+                                <Link
+                                  className="inline-flex max-w-full items-center gap-1.5 rounded text-sm font-medium text-primary transition-colors hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                  href={`/app/applications/${application.id}`}
+                                >
+                                  <span className="break-words">
+                                    {application.job_title} ·{" "}
+                                    {application.company.name}
+                                  </span>
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
+                    </div>
+                  )}
+                </ListRow>
+              );
+            })}
+          </ListRows>
         )}
       </section>
 

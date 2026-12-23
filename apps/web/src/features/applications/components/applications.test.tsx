@@ -180,14 +180,14 @@ describe("application management", () => {
     });
     renderWithAuth(<ApplicationsPage />);
 
-    expect(await screen.findByRole("link", { name: "Software Engineer" }))
+    const results = await screen.findByRole("region", {
+      name: "Application results",
+    });
+    expect(within(results).getByRole("link", { name: "Software Engineer" }))
       .toHaveAttribute("href", `/app/applications/${application.id}`);
     expect(
       screen.getAllByRole("columnheader").map((header) => header.textContent),
     ).toEqual(["Job", "Status", "Location", "Date applied", "Actions"]);
-    const results = screen.getByRole("region", {
-      name: "Application results",
-    });
     const [jobCell, statusCell, locationCell, dateCell, actionCell] =
       within(results).getAllByRole("cell");
     expect(within(jobCell).getByText("Acme Systems")).toBeVisible();
@@ -201,6 +201,17 @@ describe("application management", () => {
     expect(
       within(results).queryByText("Review posting"),
     ).not.toBeInTheDocument();
+
+    // CSS shows either the table or this stacked list, depending on width.
+    const stacked = screen.getByRole("list", { name: "Application results" });
+    expect(within(stacked).getByRole("link", { name: "Software Engineer" }))
+      .toHaveAttribute("href", `/app/applications/${application.id}`);
+    for (const text of ["Acme Systems", "Saved", "Remote", "Not applied"]) {
+      expect(within(stacked).getByText(text)).toBeVisible();
+    }
+    expect(
+      within(stacked).getByRole("link", { name: "Edit Software Engineer" }),
+    ).toHaveAttribute("href", `/app/applications/${application.id}/edit`);
 
     fireEvent.click(screen.getByRole("button", { name: "Sort ascending" }));
     await waitFor(() => {
@@ -236,7 +247,7 @@ describe("application management", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
     expect(
-      await screen.findByRole("link", { name: "Product Designer" }),
+      (await screen.findAllByRole("link", { name: "Product Designer" }))[0],
     ).toBeVisible();
     expect(screen.getByText("Page 2 of 2")).toBeVisible();
     expect(
@@ -589,7 +600,10 @@ describe("application management", () => {
     });
     renderWithAuth(<ApplicationsPage />);
 
-    expect(await screen.findByText("Dec 12, 2026")).toBeVisible();
+    const results = await screen.findByRole("region", {
+      name: "Application results",
+    });
+    expect(within(results).getByText("Dec 12, 2026")).toBeVisible();
     expect(screen.queryByText("Dec 10, 2026")).not.toBeInTheDocument();
     expect(screen.queryByText("Not applied")).not.toBeInTheDocument();
   });

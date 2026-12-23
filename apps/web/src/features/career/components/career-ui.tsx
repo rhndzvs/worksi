@@ -91,12 +91,6 @@ const TASK_STATUS_META: Record<string, StatusMeta> = {
   cancelled: { label: "Cancelled", variant: "outline" },
 };
 
-const TASK_PRIORITY_META: Record<string, StatusMeta> = {
-  low: { label: "Low priority", variant: "outline" },
-  medium: { label: "Medium priority", variant: "neutral" },
-  high: { label: "High priority", variant: "warning" },
-};
-
 const INTERVIEW_STATUS_META: Record<string, StatusMeta> = {
   scheduled: { label: "Scheduled", variant: "info" },
   completed: { label: "Completed", variant: "success" },
@@ -176,11 +170,6 @@ function metaFor(map: Record<string, StatusMeta>, value: string): StatusMeta {
 
 export function TaskStatusBadge({ status }: { status: string }) {
   const meta = metaFor(TASK_STATUS_META, status);
-  return <Badge variant={meta.variant}>{meta.label}</Badge>;
-}
-
-export function TaskPriorityBadge({ priority }: { priority: string }) {
-  const meta = metaFor(TASK_PRIORITY_META, priority);
   return <Badge variant={meta.variant}>{meta.label}</Badge>;
 }
 

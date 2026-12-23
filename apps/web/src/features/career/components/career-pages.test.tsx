@@ -34,6 +34,12 @@ function renderContacts() {
   );
 }
 
+function openActions(name: string) {
+  fireEvent.click(
+    screen.getByRole("button", { name: `More actions for ${name}` }),
+  );
+}
+
 const overdueTask = {
   id: "task-2",
   application_id: null,
@@ -238,8 +244,13 @@ describe("career task management", () => {
 
     const list = await screen.findByRole("region", { name: "Tasks" });
     expect(await within(list).findByText("Send portfolio")).toBeVisible();
-    expect(within(list).getByText("Application task")).toBeVisible();
-    expect(within(list).getByText("General task")).toBeVisible();
+    expect(within(list).queryByText("Application task")).not.toBeInTheDocument();
+    expect(within(list).queryByText("General task")).not.toBeInTheDocument();
+    expect(screen.queryByText("Overdue tasks")).not.toBeInTheDocument();
+    expect(within(list).getByText("Follow-up email", { exact: false })).toBeVisible();
+    expect(within(list).getByText("Include the latest case studies.")).toHaveClass(
+      "truncate",
+    );
     expect(within(list).getByText("Overdue")).toBeVisible();
     expect(within(list).getByText("High priority")).toBeVisible();
     expect(within(list).getByText("Low priority")).toBeVisible();
@@ -310,6 +321,50 @@ describe("career task management", () => {
     expect(await screen.findByText("Call recruiter")).toBeVisible();
   });
 
+  it("keeps every status action available from the row menu", async () => {
+    let status = "pending";
+    const sent: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/auth/me")) {
+          return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
+        }
+        if (url.endsWith("/tasks/task-2") && init?.method === "PATCH") {
+          status = JSON.parse(String(init.body)).status;
+          sent.push(status);
+        } else if (!url.includes("/tasks?")) {
+          throw new Error(`Unexpected request: ${url}`);
+        }
+        const task = { ...overdueTask, status };
+        return init?.method === "PATCH"
+          ? jsonResponse(task)
+          : jsonResponse({ items: [task], total: 1, page: 1, page_size: 20 });
+      }),
+    );
+    renderTasks();
+
+    await screen.findByText("Call recruiter");
+    for (const [action, badge] of [
+      ["Start", "In progress"],
+      ["Set pending", "Pending"],
+      ["Cancel task", "Cancelled"],
+    ]) {
+      openActions("Call recruiter");
+      fireEvent.click(screen.getByRole("menuitem", { name: action }));
+      const list = screen.getByRole("region", { name: "Tasks" });
+      expect(await within(list).findByText(badge)).toBeVisible();
+    }
+    expect(sent).toEqual(["in_progress", "pending", "cancelled"]);
+
+    expect(screen.getByRole("button", { name: "Reopen" })).toBeVisible();
+    openActions("Call recruiter");
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["Edit", "Delete"]);
+  });
+
   it("asks for confirmation before deleting a task", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -340,7 +395,9 @@ describe("career task management", () => {
     renderTasks();
 
     const list = await screen.findByRole("region", { name: "Tasks" });
-    fireEvent.click(await within(list).findByRole("button", { name: "Delete" }));
+    await within(list).findByText("Call recruiter");
+    openActions("Call recruiter");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
 
     expect(await screen.findByText("Delete this task?")).toBeVisible();
     expect(screen.getByText(/will be permanently removed/)).toBeVisible();
@@ -440,7 +497,14 @@ describe("career contact management", () => {
       screen.getByRole("link", { name: "Backend Engineer · Acme" }),
     ).toHaveAttribute("href", "/app/applications/application-1");
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByText("Recruiter · Acme")).toBeVisible();
+    expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "jamie@acme.example" }),
+    ).toHaveAttribute("href", "mailto:jamie@acme.example");
+
+    openActions("Jamie Recruiter");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(await screen.findByText("Delete this contact?")).toBeVisible();
     expect(screen.getByText(/will be removed from your contacts/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Delete contact" }));

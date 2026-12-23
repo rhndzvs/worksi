@@ -174,7 +174,10 @@ test("release smoke: auth, applications, career records, documents, exports, and
   await zipDownload.delete();
 
   await page.goto("/app/documents");
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page
+    .getByRole("button", { name: "More actions for Release Resume" })
+    .click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete document" }).click();
   await expect(
     page.getByRole("heading", { name: "No documents yet" }),
