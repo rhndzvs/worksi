@@ -34,12 +34,12 @@ export function DashboardHeader({ actions }: { actions: ReactNode }) {
   const now = useLocalTime();
   const name = user?.name.trim();
 
-  let title = "Welcome";
+  let title = "Welcome!";
   if (now) {
     const greeting = greetingForHour(now.getHours());
-    title = name ? `${greeting}, ${name}` : greeting;
+    title = name ? `${greeting}, ${name}!` : `${greeting}!`;
   } else if (name) {
-    title = `Hello, ${name}`;
+    title = `Hello, ${name}!`;
   }
 
   return (

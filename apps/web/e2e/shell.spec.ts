@@ -131,7 +131,7 @@ test("dashboard header and panels fit target viewports without horizontal overfl
   await expect(page).toHaveURL(/\/app$/, { timeout: 15_000 });
   await expect(
     page.getByRole("heading", {
-      name: /Good (morning|afternoon|evening), Responsive Tester/,
+      name: /Good (morning|afternoon|evening), Responsive Tester!/,
     }),
   ).toBeVisible();
 

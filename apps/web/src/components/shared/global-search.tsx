@@ -204,7 +204,7 @@ export function GlobalSearch() {
           aria-label="Search applications, tasks, contacts"
           className={cn(
             inputClasses,
-            "border-transparent bg-subtle/70 pl-9 pr-9 focus-visible:border-primary focus-visible:bg-white sm:pr-20",
+            "border-strong-border bg-subtle/70 pl-9 pr-9 focus-visible:border-primary focus-visible:bg-white sm:pr-20",
           )}
           onChange={(event) => {
             const value = event.target.value;

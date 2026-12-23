@@ -428,7 +428,7 @@ describe("dashboard", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Good morning, Alex Jobseeker",
+        name: "Good morning, Alex Jobseeker!",
       }),
     ).toBeVisible();
   });
@@ -441,7 +441,7 @@ describe("dashboard", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Good afternoon, Alex Jobseeker",
+        name: "Good afternoon, Alex Jobseeker!",
       }),
     ).toBeVisible();
   });
@@ -456,10 +456,9 @@ describe("dashboard", () => {
     expect(
       await screen.findByRole("group", { name: "Total applications" }),
     ).toBeVisible();
-    expect(screen.getByRole("link", { name: "View applications" })).toHaveAttribute(
-      "href",
-      "/app/applications",
-    );
+    expect(
+      screen.queryByRole("link", { name: "View applications" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All applications" })).toHaveAttribute(
       "href",
       "/app/applications",

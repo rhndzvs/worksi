@@ -44,21 +44,13 @@ export function DashboardPage() {
     <PageContainer className="space-y-6 sm:space-y-8" width="wide">
       <DashboardHeader
         actions={
-          <>
-            <Link
-              className={buttonVariants({ size: "md" })}
-              href="/app/applications/new"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-              Add application
-            </Link>
-            <Link
-              className={buttonVariants({ variant: "outline", size: "md" })}
-              href="/app/applications"
-            >
-              View applications
-            </Link>
-          </>
+          <Link
+            className={buttonVariants({ size: "md" })}
+            href="/app/applications/new"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Add application
+          </Link>
         }
       />
 

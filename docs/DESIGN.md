@@ -170,7 +170,7 @@ Reusable UI lives in three layers:
 | `Card` | White surface, subtle border, 12px radius, and consistent header/content/footer spacing. Use it to group related information, not as decoration. |
 | `Badge` | Compact status/category label with `neutral`, `primary`, `info`, `success`, `warning`, `error`, and `outline` variants. |
 | `Dialog` | Accessible modal with title/description labeling, Escape and backdrop close, focus placement, focus trapping, focus restoration, body scroll lock, and `dialog`/`alertdialog` roles. |
-| `Tooltip` | Lightweight hover/focus tooltip for short labels on compact controls. The trigger keeps its own accessible name and receives an `aria-describedby` reference to the tooltip text. |
+| `Tooltip` | Lightweight hover/focus tooltip for short labels on compact controls. The trigger keeps its own accessible name and receives an `aria-describedby` reference to the tooltip text. It shifts sideways to stay inside the viewport; do not place it inside an `overflow-hidden` container. |
 | `Table` | Container plus semantic table primitives for future table migrations, with subtle dividers and hover rows. |
 
 ### Shared Components (`src/components/shared/`)
@@ -258,6 +258,7 @@ Rules:
 
 ### Responsive Header Rules
 
+- The search field has a visible `strong-border` outline at rest and the standard primary border and ring on focus.
 - The search field flexes to fill available space and keeps an accessible label; placeholder text may truncate on narrow screens.
 - On mobile, dropdown panels use viewport-bounded positioning so they fit within 360px-wide screens without horizontal page overflow.
 - The mobile drawer trigger remains the first control in the header below the `lg` breakpoint.
@@ -281,7 +282,7 @@ Rules:
 
 The dashboard (`/app`) is the workspace overview for a signed-in user. It composes `PageContainer width="wide"`, the dashboard greeting header, `EmptyState`, `Card`, `Badge`/`StatusBadge`, and feature components in `src/features/dashboard/components/` from the single `/api/v1/dashboard` response.
 
-- **Greeting header:** replaces the former `Dashboard` title with a time-based greeting using the user's display name and local time: Good morning (5:00–11:59), Good afternoon (12:00–17:59), Good evening (18:00–4:59). A formatted local date sits beneath it. Page actions remain on the right. No motivational copy or welcome paragraph is added.
+- **Greeting header:** replaces the former `Dashboard` title with a time-based greeting using the user's display name and local time: Good morning (5:00–11:59), Good afternoon (12:00–17:59), Good evening (18:00–4:59). The title always ends with an exclamation mark (for example, `Good morning, Alex!`), including the fallbacks shown when the name or local time is unavailable (`Good morning!`, `Hello, Alex!`, `Welcome!`). A formatted local date sits beneath it. `Add application` is the only page action and stays on the right; the full list is reached from the sidebar and the section links. No motivational copy or welcome paragraph is added.
 - **Statistics:** one compact connected white panel of five metrics (Total applications, Active applications, Interviews, Offers, Hired) with subtle separators and prominent numbers. Metric definitions live in accessible tooltips triggered from a small info control beside each label rather than permanence-heavy helper paragraphs. Active applications are Saved, Applied, Screening, Interview, Assessment, and Offer; Hired, Rejected, Withdrawn, Expired, and Archived are excluded. Interviews, Offers, and Hired count applications currently in those statuses, not separate records.
 - **Section headings:** headings, actions, and status information carry the sections without repeated explanatory subtitles.
 - **Upcoming activities:** reminders are grouped as Overdue, Due today, and Upcoming (tasks, interviews, and assessments merged by date). A task due earlier today appears only under Overdue. When an API count exceeds the returned preview (up to five items per list), show a note stating how many are displayed. Task rows link to Tasks; interviews and assessments link to their application.

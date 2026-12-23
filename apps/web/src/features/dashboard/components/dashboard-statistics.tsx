@@ -31,6 +31,17 @@ const METRICS = [
   },
 ] as const;
 
+// Cells round their own outer corners, because clipping the panel would also
+// clip the tooltips. The radius is the panel radius minus its 1px border.
+const CELL_CORNERS: Partial<Record<(typeof METRICS)[number]["key"], string>> = {
+  total_applications:
+    "rounded-tl-[calc(var(--radius-xl)-1px)] md:rounded-bl-[calc(var(--radius-xl)-1px)]",
+  active_applications:
+    "rounded-tr-[calc(var(--radius-xl)-1px)] md:rounded-tr-none",
+  hired:
+    "col-span-2 rounded-b-[calc(var(--radius-xl)-1px)] md:col-span-1 md:rounded-bl-none md:rounded-tr-[calc(var(--radius-xl)-1px)]",
+};
+
 export function DashboardStatistics({
   statistics,
 }: {
@@ -38,13 +49,13 @@ export function DashboardStatistics({
 }) {
   return (
     <section aria-label="Job search statistics">
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-5">
-        {METRICS.map((metric, index) => (
+      <dl className="grid grid-cols-2 gap-px rounded-xl border border-border bg-border md:grid-cols-5">
+        {METRICS.map((metric) => (
           <div
             aria-label={metric.label}
             className={cn(
               "min-w-0 bg-white px-4 py-4 sm:px-5",
-              index === METRICS.length - 1 && "col-span-2 md:col-span-1",
+              CELL_CORNERS[metric.key],
             )}
             key={metric.key}
             role="group"

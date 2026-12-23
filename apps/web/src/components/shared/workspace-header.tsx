@@ -34,8 +34,8 @@ export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-white">
-      <div className="flex h-16 items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 bg-white">
+      <div className="flex h-16 items-center justify-between gap-2 border-b border-border px-4 sm:gap-3 sm:px-6 lg:px-8">
         <div className="flex h-full min-w-0 flex-1 items-center gap-2">
           {onOpenNavigation && (
             <button
@@ -63,7 +63,7 @@ export function WorkspaceHeader({ onOpenNavigation }: WorkspaceHeaderProps) {
         </div>
       </div>
       {error && (
-        <div className="border-t border-error/20 bg-error-background px-4 py-2 sm:px-6 lg:px-8">
+        <div className="border-b border-error/20 bg-error-background px-4 py-2 sm:px-6 lg:px-8">
           <p aria-live="polite" className="text-sm text-error" role="alert">
             {error}
           </p>

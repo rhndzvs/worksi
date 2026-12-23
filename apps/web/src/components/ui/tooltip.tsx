@@ -4,6 +4,7 @@ import {
   cloneElement,
   isValidElement,
   useId,
+  useRef,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -13,10 +14,13 @@ type TooltipTriggerProps = {
   "aria-describedby"?: string;
 };
 
+const VIEWPORT_MARGIN = 8;
+
 /**
  * Lightweight accessible tooltip for short labels on compact controls.
  * The trigger keeps its own accessible name and receives `aria-describedby`
- * pointing at the tooltip content.
+ * pointing at the tooltip content. It is centered on the trigger and shifts
+ * sideways when needed to stay inside the viewport.
  */
 export function Tooltip({
   content,
@@ -30,6 +34,21 @@ export function Tooltip({
   className?: string;
 }) {
   const tooltipId = useId();
+  const tooltipRef = useRef<HTMLSpanElement>(null);
+
+  function keepInViewport() {
+    const tooltip = tooltipRef.current;
+    if (!tooltip) return;
+    tooltip.style.marginLeft = "0px";
+    const { left, right } = tooltip.getBoundingClientRect();
+    const maxRight = document.documentElement.clientWidth - VIEWPORT_MARGIN;
+    const shift = Math.max(
+      VIEWPORT_MARGIN - left,
+      Math.min(0, maxRight - right),
+    );
+    tooltip.style.marginLeft = `${shift}px`;
+  }
+
   const trigger = isValidElement<TooltipTriggerProps>(children)
     ? cloneElement(children, {
         "aria-describedby": [children.props["aria-describedby"], tooltipId]
@@ -39,7 +58,11 @@ export function Tooltip({
     : children;
 
   return (
-    <span className={cn("group/tooltip relative inline-flex", className)}>
+    <span
+      className={cn("group/tooltip relative inline-flex", className)}
+      onFocus={keepInViewport}
+      onMouseEnter={keepInViewport}
+    >
       {trigger}
       <span
         className={cn(
@@ -47,6 +70,7 @@ export function Tooltip({
           side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5",
         )}
         id={tooltipId}
+        ref={tooltipRef}
         role="tooltip"
       >
         {content}
