@@ -10,12 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import {
-  employmentLabel,
-  formatApplicationDate,
-  workArrangementLabel,
-  type Application,
-} from "../types";
+import { formatApplicationDate, type Application } from "../types";
 import { StatusBadge } from "./status-badge";
 
 export function ApplicationTable({
@@ -30,50 +25,20 @@ export function ApplicationTable({
       role="region"
       tabIndex={0}
     >
-      <Table className="min-w-[520px] sm:min-w-[640px] xl:min-w-[860px] min-[1440px]:min-w-[1024px]">
+      <Table className="min-w-[600px]">
         <TableHeader>
           <tr>
-            <TableHead className="min-w-[170px]" scope="col">
-              Job title
-            </TableHead>
-            <TableHead className="min-w-[110px]" scope="col">
-              Company
+            <TableHead className="min-w-[180px]" scope="col">
+              Job
             </TableHead>
             <TableHead className="whitespace-nowrap" scope="col">
               Status
             </TableHead>
-            <TableHead className="whitespace-nowrap" scope="col">
-              Applied
-            </TableHead>
-            <TableHead
-              className="hidden whitespace-nowrap sm:table-cell"
-              scope="col"
-            >
-              Saved
-            </TableHead>
-            <TableHead
-              className="hidden min-w-[96px] xl:table-cell"
-              scope="col"
-            >
+            <TableHead className="min-w-[120px]" scope="col">
               Location
             </TableHead>
-            <TableHead
-              className="hidden whitespace-nowrap xl:table-cell"
-              scope="col"
-            >
-              Employment
-            </TableHead>
-            <TableHead
-              className="hidden min-w-[120px] min-[1440px]:table-cell"
-              scope="col"
-            >
-              Next action
-            </TableHead>
-            <TableHead
-              className="hidden whitespace-nowrap min-[1440px]:table-cell"
-              scope="col"
-            >
-              Last updated
+            <TableHead className="whitespace-nowrap" scope="col">
+              Date applied
             </TableHead>
             <TableHead className="relative" scope="col">
               <span className="sr-only">Actions</span>
@@ -83,21 +48,26 @@ export function ApplicationTable({
         <TableBody>
           {applications.map((application) => (
             <TableRow key={application.id}>
-              <TableCell className="min-w-[170px]">
+              <TableCell className="min-w-[180px]">
                 <Link
                   className="block break-words font-medium leading-5 text-foreground transition-colors hover:text-primary"
                   href={`/app/applications/${application.id}`}
                 >
                   {application.job_title}
                 </Link>
-              </TableCell>
-              <TableCell className="min-w-[110px]">
-                <span className="block break-words leading-5 text-secondary">
+                <span className="mt-0.5 block break-words leading-5 text-secondary">
                   {application.company.name}
                 </span>
               </TableCell>
               <TableCell className="whitespace-nowrap">
                 <StatusBadge status={application.status} />
+              </TableCell>
+              <TableCell className="min-w-[120px] text-secondary">
+                <span className="block break-words leading-5">
+                  {application.job_location || application.company.location || (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </span>
               </TableCell>
               <TableCell className="whitespace-nowrap text-secondary">
                 {application.date_applied ? (
@@ -107,42 +77,6 @@ export function ApplicationTable({
                 ) : (
                   <span className="text-muted-foreground">Not applied</span>
                 )}
-              </TableCell>
-              <TableCell className="hidden whitespace-nowrap text-secondary sm:table-cell">
-                <time dateTime={application.date_saved}>
-                  {formatApplicationDate(application.date_saved)}
-                </time>
-              </TableCell>
-              <TableCell className="hidden min-w-[96px] text-secondary xl:table-cell">
-                <span className="block break-words leading-5">
-                  {application.job_location || application.company.location ? (
-                    application.job_location || application.company.location
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </span>
-              </TableCell>
-              <TableCell className="hidden whitespace-nowrap xl:table-cell">
-                <span className="block text-foreground">
-                  {employmentLabel(application.employment_type)}
-                </span>
-                <span className="block text-xs leading-5 text-secondary">
-                  {workArrangementLabel(application.work_arrangement)}
-                </span>
-              </TableCell>
-              <TableCell className="hidden min-w-[120px] min-[1440px]:table-cell">
-                {application.next_action ? (
-                  <span className="block break-words leading-5 text-secondary">
-                    {application.next_action}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">—</span>
-                )}
-              </TableCell>
-              <TableCell className="hidden whitespace-nowrap text-secondary min-[1440px]:table-cell">
-                <time dateTime={application.updated_at}>
-                  {formatApplicationDate(application.updated_at)}
-                </time>
               </TableCell>
               <TableCell className="whitespace-nowrap">
                 <Link

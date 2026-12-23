@@ -161,6 +161,7 @@ describe("GlobalSearch", () => {
       "Search applications, tasks, contacts...",
     );
     expect(input).toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
+    expect(screen.queryByText("Ctrl K")).not.toBeInTheDocument();
 
     fireEvent.keyDown(document, { key: "k", ctrlKey: true });
     expect(input).toHaveFocus();

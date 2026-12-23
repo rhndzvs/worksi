@@ -292,7 +292,7 @@ describe("dashboard", () => {
     vi.useRealTimers();
   });
 
-  it("shows metrics, pipeline, activities, recent applications, and next actions", async () => {
+  it("shows metrics, application status, activities, and recent applications", async () => {
     mockDashboard(dashboard);
     renderDashboard();
 
@@ -351,9 +351,9 @@ describe("dashboard", () => {
       ),
     ).not.toBeInTheDocument();
 
-    const pipeline = screen.getByRole("region", { name: "Pipeline" });
+    const applicationStatus = screen.getByRole("region", { name: "Application status" });
     expect(
-      within(pipeline)
+      within(applicationStatus)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
@@ -366,7 +366,7 @@ describe("dashboard", () => {
       "ClosedIncludes hired, rejected, withdrawn, expired, and archived.2",
     ]);
     expect(
-      within(pipeline).getByRole("button", { name: "About closed" }),
+      within(applicationStatus).getByRole("button", { name: "About closed" }),
     ).toHaveAccessibleDescription(
       "Includes hired, rejected, withdrawn, expired, and archived.",
     );
@@ -428,33 +428,27 @@ describe("dashboard", () => {
       within(recentRegion).getByRole("link", { name: /Software Engineer/ }),
     ).toHaveAttribute("href", `/app/applications/${recentApplication.id}`);
 
-    const nextActionsRegion = screen.getByRole("region", {
-      name: "Next actions",
-    });
-    expect(within(nextActionsRegion).getByText("Product Designer")).toBeVisible();
+    // The API still returns next actions, but the dashboard does not list them.
     expect(
-      within(nextActionsRegion).getByText("Review offer details"),
-    ).toBeVisible();
-    expect(
-      within(nextActionsRegion).getByRole("link", { name: /Product Designer/ }),
-    ).toHaveAttribute("href", `/app/applications/${actionApplication.id}`);
+      screen.queryByRole("region", { name: "Next actions" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Review offer details")).not.toBeInTheDocument();
   });
 
   it("orders sections the same way for reading, keyboard, and display", async () => {
     mockDashboard(dashboard);
     renderDashboard();
 
-    await screen.findByRole("region", { name: "Pipeline" });
+    await screen.findByRole("region", { name: "Application status" });
     expect(
       screen
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual([
       "Upcoming activities",
-      "Next actions",
       "Applications over time",
       "Interview conversion",
-      "Pipeline",
+      "Application status",
       "Recent applications",
     ]);
   });
@@ -528,7 +522,7 @@ describe("dashboard", () => {
       screen.getByRole("link", { name: "Add application" }),
     ).toHaveAttribute("href", "/app/applications/new");
     expect(
-      screen.queryByRole("region", { name: "Pipeline" }),
+      screen.queryByRole("region", { name: "Application status" }),
     ).not.toBeInTheDocument();
     expect(
       fetchMock.mock.calls.filter(([input]) =>
@@ -668,7 +662,6 @@ describe("dashboard", () => {
     renderDashboard();
 
     expect(await screen.findByText("No upcoming activities")).toBeVisible();
-    expect(screen.getByText("No next actions recorded")).toBeVisible();
     expect(screen.getByText("No recent applications")).toBeVisible();
     for (const name of [
       "Open tasks",

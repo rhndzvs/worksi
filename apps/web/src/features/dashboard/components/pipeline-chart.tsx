@@ -47,13 +47,13 @@ export function PipelineChart({
   const largest = Math.max(...rows.map((row) => row.count), 1);
 
   return (
-    <section aria-labelledby="pipeline-heading" className="min-w-0">
+    <section aria-labelledby="application-status-heading" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2
           className="text-base font-semibold text-foreground"
-          id="pipeline-heading"
+          id="application-status-heading"
         >
-          Pipeline
+          Application status
         </h2>
         <Link
           className="text-sm font-medium text-primary hover:text-primary-hover"

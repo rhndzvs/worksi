@@ -204,7 +204,7 @@ export function GlobalSearch() {
           aria-label="Search applications, tasks, contacts"
           className={cn(
             inputClasses,
-            "border-strong-border bg-subtle/70 pl-9 pr-9 focus-visible:border-primary focus-visible:bg-white sm:pr-20",
+            "border-strong-border bg-subtle/70 pl-9 focus-visible:border-primary focus-visible:bg-white",
           )}
           onChange={(event) => {
             const value = event.target.value;
@@ -222,12 +222,6 @@ export function GlobalSearch() {
           type="search"
           value={query}
         />
-        <kbd
-          aria-hidden="true"
-          className="pointer-events-none absolute right-2 hidden items-center rounded border border-border bg-white px-1.5 py-0.5 text-[11px] font-medium leading-4 text-muted-foreground sm:inline-flex"
-        >
-          Ctrl K
-        </kbd>
       </div>
 
       {showPanel && (

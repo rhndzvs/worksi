@@ -183,15 +183,24 @@ describe("application management", () => {
     expect(await screen.findByRole("link", { name: "Software Engineer" }))
       .toHaveAttribute("href", `/app/applications/${application.id}`);
     expect(
-      screen.getByRole("columnheader", { name: "Employment" }),
-    ).toBeVisible();
-    expect(screen.getByRole("columnheader", { name: "Saved" })).toBeVisible();
+      screen.getAllByRole("columnheader").map((header) => header.textContent),
+    ).toEqual(["Job", "Status", "Location", "Date applied", "Actions"]);
     const results = screen.getByRole("region", {
       name: "Application results",
     });
-    expect(within(results).getByText("Hybrid")).toBeVisible();
-    expect(within(results).getByText("Not applied")).toBeVisible();
-    expect(within(results).getByText("Review posting")).toBeVisible();
+    const [jobCell, statusCell, locationCell, dateCell, actionCell] =
+      within(results).getAllByRole("cell");
+    expect(within(jobCell).getByText("Acme Systems")).toBeVisible();
+    expect(statusCell).toHaveTextContent("Saved");
+    expect(locationCell).toHaveTextContent("Remote");
+    expect(dateCell).toHaveTextContent("Not applied");
+    expect(
+      within(actionCell).getByRole("link", { name: "Edit Software Engineer" }),
+    ).toHaveAttribute("href", `/app/applications/${application.id}/edit`);
+    expect(within(results).queryByText("Hybrid")).not.toBeInTheDocument();
+    expect(
+      within(results).queryByText("Review posting"),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Sort ascending" }));
     await waitFor(() => {
@@ -565,7 +574,7 @@ describe("application management", () => {
     expect(await screen.findByText("No applications yet")).toBeVisible();
   });
 
-  it("displays saved and applied dates as separate values", async () => {
+  it("shows the applied date in the table without the saved date", async () => {
     const appliedApplication: Application = {
       ...application,
       date_saved: "2026-12-10",
@@ -581,7 +590,7 @@ describe("application management", () => {
     renderWithAuth(<ApplicationsPage />);
 
     expect(await screen.findByText("Dec 12, 2026")).toBeVisible();
-    expect(screen.getByText("Dec 10, 2026")).toBeVisible();
+    expect(screen.queryByText("Dec 10, 2026")).not.toBeInTheDocument();
     expect(screen.queryByText("Not applied")).not.toBeInTheDocument();
   });
 

@@ -12,7 +12,6 @@ import { dashboardQueryOptions } from "../lib/query";
 import { DashboardHeader } from "./dashboard-header";
 import { DashboardStatistics } from "./dashboard-statistics";
 import { InterviewConversion } from "./interview-conversion";
-import { NextActions } from "./next-actions";
 import { PipelineChart } from "./pipeline-chart";
 import { RecentApplications } from "./recent-applications";
 import { UpcomingActivities } from "./upcoming-activities";
@@ -85,11 +84,8 @@ export function DashboardPage() {
           <>
             <DashboardStatistics statistics={data.statistics} />
             <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-              <div className="min-w-0 lg:col-span-7">
+              <div className="min-w-0 lg:col-span-12">
                 <UpcomingActivities data={data} />
-              </div>
-              <div className="min-w-0 lg:col-span-5">
-                <NextActions applications={data.next_actions} />
               </div>
               <div className="min-w-0 space-y-6 lg:col-span-7">
                 <WeeklyApplicationsChart weeks={data.weekly_applications} />
