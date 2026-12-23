@@ -110,11 +110,13 @@ function CareerSectionHeader({
 }
 
 function InterviewDialog({
+  disabled,
   existing,
   onClose,
   onSubmit,
   pending,
 }: {
+  disabled: boolean;
   existing?: CareerInterview;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -270,7 +272,7 @@ function InterviewDialog({
           <Button onClick={onClose} type="button" variant="outline">
             Cancel
           </Button>
-          <Button loading={pending} type="submit">
+          <Button disabled={disabled} loading={pending} type="submit">
             {pending
               ? "Saving..."
               : existing
@@ -284,11 +286,13 @@ function InterviewDialog({
 }
 
 function AssessmentDialog({
+  disabled,
   existing,
   onClose,
   onSubmit,
   pending,
 }: {
+  disabled: boolean;
   existing?: CareerAssessment;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -417,7 +421,7 @@ function AssessmentDialog({
           <Button onClick={onClose} type="button" variant="outline">
             Cancel
           </Button>
-          <Button loading={pending} type="submit">
+          <Button disabled={disabled} loading={pending} type="submit">
             {pending
               ? "Saving..."
               : existing
@@ -431,10 +435,12 @@ function AssessmentDialog({
 }
 
 function ApplicationTaskDialog({
+  disabled,
   onClose,
   onSubmit,
   pending,
 }: {
+  disabled: boolean;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   pending: boolean;
@@ -512,7 +518,7 @@ function ApplicationTaskDialog({
           <Button onClick={onClose} type="button" variant="outline">
             Cancel
           </Button>
-          <Button loading={pending} type="submit">
+          <Button disabled={disabled} loading={pending} type="submit">
             {pending ? "Saving..." : "Save"}
           </Button>
         </div>
@@ -526,6 +532,7 @@ function ContactAssociationDialog({
   availableContacts,
   contactSearch,
   createPending,
+  disabled,
   onAssociate,
   onClose,
   onContactSearch,
@@ -539,6 +546,7 @@ function ContactAssociationDialog({
   availableContacts: CareerContact[];
   contactSearch: string;
   createPending: boolean;
+  disabled: boolean;
   onAssociate: () => void;
   onClose: () => void;
   onContactSearch: (value: string) => void;
@@ -611,7 +619,7 @@ function ContactAssociationDialog({
               </p>
             )}
           <Button
-            disabled={!selectedContact || associatePending}
+            disabled={disabled || !selectedContact}
             loading={associatePending}
             onClick={onAssociate}
             type="button"
@@ -693,6 +701,7 @@ function ContactAssociationDialog({
             </FormField>
             <Button
               className="sm:col-span-2"
+              disabled={disabled}
               loading={createPending}
               type="submit"
             >
@@ -1522,6 +1531,7 @@ export function ApplicationCareerSections({
                     </div>
                     <Button
                       className="shrink-0 self-start sm:self-auto"
+                      disabled={!csrfToken}
                       onClick={() =>
                         save.mutate({
                           path: `/tasks/${task.id}`,
@@ -1763,6 +1773,7 @@ export function ApplicationCareerSections({
 
       {interviewDialog && (
         <InterviewDialog
+          disabled={!csrfToken}
           existing={
             interviewDialog === "new" ? undefined : interviewDialog
           }
@@ -1778,6 +1789,7 @@ export function ApplicationCareerSections({
       )}
       {assessmentDialog && (
         <AssessmentDialog
+          disabled={!csrfToken}
           existing={
             assessmentDialog === "new" ? undefined : assessmentDialog
           }
@@ -1793,6 +1805,7 @@ export function ApplicationCareerSections({
       )}
       {taskDialog && (
         <ApplicationTaskDialog
+          disabled={!csrfToken}
           onClose={() => setTaskDialog(false)}
           onSubmit={submitTask}
           pending={save.isPending}
@@ -1800,6 +1813,7 @@ export function ApplicationCareerSections({
       )}
       {contactDialog && (
         <ContactAssociationDialog
+          disabled={!csrfToken}
           associatePending={associate.isPending}
           availableContacts={availableContacts}
           contactSearch={contactSearch}

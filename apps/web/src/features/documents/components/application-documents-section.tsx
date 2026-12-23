@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Plus, Upload } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
@@ -14,24 +15,16 @@ import {
   APPLICATION_QUERY_KEY,
 } from "../../applications/types";
 import {
-  DOCUMENT_CATEGORIES,
   DOCUMENTS_QUERY_KEY,
   type ApplicationDocumentList,
   type CareerDocument,
   type DocumentPage,
 } from "../types";
-
-const ACCEPTED_EXTENSIONS = new Set([
-  "pdf", "docx", "doc", "txt", "png", "jpg", "jpeg",
-]);
+import { formatFileSize } from "../lib/document-file";
+import { DocumentUploadDialog } from "./document-upload-dialog";
 
 function message(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
-}
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function ApplicationDocumentsSection({
@@ -44,7 +37,8 @@ export function ApplicationDocumentsSection({
   const [formOpen, setFormOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedDocument, setSelectedDocument] = useState("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [removing, setRemoving] = useState<CareerDocument | null>(null);
@@ -95,8 +89,12 @@ export function ApplicationDocumentsSection({
       });
     },
     onSuccess: async () => {
-      setSelectedFile(null);
-      setFormOpen(false);
+      // The upload button closes with the panel, so return focus to its opener.
+      flushSync(() => {
+        setUploadOpen(false);
+        setFormOpen(false);
+      });
+      addButtonRef.current?.focus();
       setError(null);
       await invalidateDocuments();
     },
@@ -138,33 +136,6 @@ export function ApplicationDocumentsSection({
     }
   }
 
-  function submitUpload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    if (!(selectedFile instanceof File) || selectedFile.size === 0) {
-      setError("Choose a non-empty document to upload.");
-      return;
-    }
-    const extension = selectedFile.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!ACCEPTED_EXTENSIONS.has(extension)) {
-      setError("Choose a PDF, DOCX, DOC, TXT, PNG, JPG, or JPEG file.");
-      return;
-    }
-    if (selectedFile.size > uploadLimit) {
-      setError(`The file must be smaller than ${formatSize(uploadLimit)}.`);
-      return;
-    }
-    const form = new FormData();
-    form.set("file", selectedFile);
-    form.set("category", String(data.get("category") ?? "other"));
-    const title = String(data.get("title") ?? "").trim();
-    const description = String(data.get("description") ?? "").trim();
-    if (title) form.set("title", title);
-    if (description) form.set("description", description);
-    setError(null);
-    upload.mutate(form);
-  }
-
   return (
     <section
       aria-labelledby="application-documents-heading"
@@ -180,6 +151,7 @@ export function ApplicationDocumentsSection({
             setFormOpen((value) => !value);
             setError(null);
           }}
+          ref={addButtonRef}
           size="sm"
           type="button"
           variant={formOpen ? "outline" : "primary"}
@@ -188,7 +160,7 @@ export function ApplicationDocumentsSection({
           {formOpen ? "Close document options" : "Add document"}
         </Button>
       </div>
-      {error && (
+      {error && !uploadOpen && (
         <p
           className="mt-3 rounded-lg border border-error/20 bg-error-background px-3 py-2 text-sm text-error"
           role="alert"
@@ -223,7 +195,7 @@ export function ApplicationDocumentsSection({
                   {document.title}
                 </span>
                 <span className="block break-all text-xs text-secondary">
-                  {document.original_filename} · {formatSize(document.file_size)}
+                  {document.original_filename} · {formatFileSize(document.file_size)}
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-2">
@@ -298,70 +270,42 @@ export function ApplicationDocumentsSection({
             </Button>
           </form>
 
-          <form
-            className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2"
-            onSubmit={submitUpload}
-          >
-            <h3 className="text-sm font-semibold text-foreground sm:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <h3 className="text-sm font-semibold text-foreground">
               Or upload and associate a new document
             </h3>
-            <FormField
-              className="sm:col-span-2"
-              description={`PDF, DOCX, DOC, TXT, PNG, JPG, or JPEG · up to ${formatSize(uploadLimit)}`}
-              id="application-document-upload-file"
-              label="Document file"
+            <Button
+              disabled={!csrfToken}
+              onClick={() => {
+                setError(null);
+                setUploadOpen(true);
+              }}
+              type="button"
+              variant="outline"
             >
-              <input
-                accept=".pdf,.docx,.doc,.txt,.png,.jpg,.jpeg"
-                aria-label="Document file"
-                className="block w-full text-sm text-secondary file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-border file:bg-white file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-subtle"
-                id="application-document-upload-file"
-                name="file"
-                onChange={(event) => setSelectedFile(event.currentTarget.files?.[0] ?? null)}
-                required
-                type="file"
-              />
-            </FormField>
-            <FormField id="application-document-upload-title" label="Title (optional)">
-              <Input
-                id="application-document-upload-title"
-                maxLength={160}
-                name="title"
-              />
-            </FormField>
-            <FormField id="application-document-upload-category" label="Category">
-              <Select
-                defaultValue="resume"
-                id="application-document-upload-category"
-                name="category"
-              >
-                {DOCUMENT_CATEGORIES.map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </Select>
-            </FormField>
-            <FormField
-              className="sm:col-span-2"
-              id="application-document-upload-description"
-              label="Description (optional)"
-            >
-              <Input
-                id="application-document-upload-description"
-                name="description"
-              />
-            </FormField>
-            <div className="flex justify-end sm:col-span-2">
-              <Button
-                disabled={!csrfToken}
-                loading={upload.isPending}
-                type="submit"
-              >
-                <Upload aria-hidden="true" className="size-4" />
-                {upload.isPending ? "Uploading..." : "Upload and associate"}
-              </Button>
-            </div>
-          </form>
+              <Upload aria-hidden="true" className="size-4" />
+              Upload document
+            </Button>
+          </div>
         </div>
+      )}
+
+      {uploadOpen && (
+        <DocumentUploadDialog
+          description="Add a file to your library and link it to this application."
+          disabled={!csrfToken}
+          error={error}
+          maxSize={uploadLimit}
+          onClose={() => {
+            setError(null);
+            setUploadOpen(false);
+          }}
+          onSubmit={(payload) => {
+            setError(null);
+            upload.mutate(payload);
+          }}
+          pending={upload.isPending}
+        />
       )}
 
       <ConfirmDialog

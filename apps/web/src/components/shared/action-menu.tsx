@@ -22,6 +22,7 @@ export interface ActionMenuItem {
   label: string;
   icon: LucideIcon;
   onSelect: () => void;
+  disabled?: boolean;
   tone?: "default" | "danger";
 }
 
@@ -139,14 +140,15 @@ export function ActionMenu({ items, label, triggerId }: ActionMenuProps) {
             ref={menuRef}
             role="menu"
           >
-            {items.map(({ icon: Icon, label: itemLabel, onSelect, tone }) => (
+            {items.map(({ disabled, icon: Icon, label: itemLabel, onSelect, tone }) => (
               <button
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50",
                   tone === "danger"
                     ? "text-error hover:bg-error-background focus-visible:bg-error-background"
                     : "text-foreground hover:bg-subtle focus-visible:bg-subtle",
                 )}
+                disabled={disabled}
                 key={itemLabel}
                 onClick={() => {
                   // Focus first so a dialog opened here returns to the trigger.

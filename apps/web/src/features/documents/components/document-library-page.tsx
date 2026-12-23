@@ -27,6 +27,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "../../auth/components/auth-provider";
 import { ApiError, apiDownload, apiRequest, saveDownload } from "../../auth/lib/api";
 import {
@@ -53,6 +54,11 @@ function formatDate(value: string): string {
 
 function categoryLabel(category: DocumentCategory): string {
   return DOCUMENT_CATEGORIES.find(([value]) => value === category)?.[1] ?? "Other";
+}
+
+// Uploads store Windows line breaks, but a textarea always reports "\n".
+function normalizeLineBreaks(value: string): string {
+  return value.replace(/\r\n?/g, "\n");
 }
 
 function actionsId(documentId: string): string {
@@ -115,7 +121,7 @@ export function DocumentLibraryPage() {
       payload,
     }: {
       document: CareerDocument;
-      payload: { title: string; category: DocumentCategory; description: string | null };
+      payload: { title: string; category: DocumentCategory; description?: string | null };
     }) => {
       if (!csrfToken) throw new ApiError("Your session has expired. Please sign in again.", 401);
       return apiRequest<CareerDocument>(`/documents/${document.id}`, {
@@ -306,16 +312,24 @@ export function DocumentLibraryPage() {
               editing?.id === document.id ? (
                 <li className="px-4 py-4 sm:px-5" key={document.id}>
                   <form
-                    className="grid gap-3 sm:grid-cols-3"
+                    className="grid gap-3 sm:grid-cols-2"
                     onSubmit={(event) => {
                       event.preventDefault();
                       const data = new FormData(event.currentTarget);
+                      const description = normalizeLineBreaks(
+                        String(data.get("description") ?? ""),
+                      );
+                      const descriptionChanged =
+                        description !==
+                        normalizeLineBreaks(document.description ?? "");
                       update.mutate({
                         document,
                         payload: {
                           title: String(data.get("title") ?? "").trim(),
                           category: String(data.get("category")) as DocumentCategory,
-                          description: String(data.get("description") ?? "").trim() || null,
+                          ...(descriptionChanged && {
+                            description: description.trim() || null,
+                          }),
                         },
                       });
                     }}
@@ -345,16 +359,18 @@ export function DocumentLibraryPage() {
                       </Select>
                     </FormField>
                     <FormField
+                      className="sm:col-span-2"
                       id={`edit-document-description-${document.id}`}
                       label="Description"
                     >
-                      <Input
+                      <Textarea
                         defaultValue={document.description ?? ""}
                         id={`edit-document-description-${document.id}`}
                         name="description"
+                        rows={4}
                       />
                     </FormField>
-                    <div className="flex justify-end gap-2 sm:col-span-3">
+                    <div className="flex justify-end gap-2 sm:col-span-2">
                       <Button
                         onClick={() => closeEdit(document.id)}
                         size="sm"
@@ -363,7 +379,12 @@ export function DocumentLibraryPage() {
                       >
                         Cancel
                       </Button>
-                      <Button loading={update.isPending} size="sm" type="submit">
+                      <Button
+                        disabled={!csrfToken}
+                        loading={update.isPending}
+                        size="sm"
+                        type="submit"
+                      >
                         Save details
                       </Button>
                     </div>

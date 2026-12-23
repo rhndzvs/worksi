@@ -297,4 +297,45 @@ describe("document library", () => {
       fetchMock.mock.calls.some(([, init]) => init?.method === "POST"),
     ).toBe(false);
   });
+
+  it("keeps description line breaks and leaves an unchanged description alone", async () => {
+    // Multipart uploads store Windows line breaks.
+    const stored = { ...documentRecord, description: "First line\r\nSecond line" };
+    const updates: Record<string, unknown>[] = [];
+    mockApi((url, init) => {
+      if (url.includes("/documents?")) return jsonResponse(documentPage([stored]));
+      if (init?.method === "PATCH") {
+        updates.push(JSON.parse(String(init.body)));
+        return jsonResponse(stored);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    render(
+      <AuthProvider>
+        <DocumentLibraryPage />
+      </AuthProvider>,
+    );
+
+    async function save(description?: string) {
+      selectAction("Edit");
+      const field = screen.getByLabelText("Description");
+      expect(field.tagName).toBe("TEXTAREA");
+      expect(field).toHaveValue("First line\nSecond line");
+      if (description !== undefined) {
+        fireEvent.change(field, { target: { value: description } });
+      }
+      const button = screen.getByRole("button", { name: "Save details" });
+      await waitFor(() => expect(button).toBeEnabled());
+      fireEvent.click(button);
+      await waitFor(() => expect(button).not.toBeInTheDocument());
+    }
+
+    await screen.findByText("Current resume");
+    await save();
+    await save("First line\n\nThird line");
+    await save("");
+    expect(updates[0]).toEqual({ title: "Current resume", category: "resume" });
+    expect(updates[1].description).toBe("First line\n\nThird line");
+    expect(updates[2].description).toBeNull();
+  });
 });

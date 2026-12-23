@@ -337,12 +337,12 @@ Application detail embeds interview, assessment, task, contact, and activity sec
 
 The Documents page (`/app/documents`) uses `PageContainer width="wide"`, `PageHeader`, shared `FilterField` filters, shared `Input`/`Select`/`Textarea`/`Button` controls, `ListRow` rows, `EmptyState`, `LoadingState`/`ErrorState`, and `ConfirmDialog` for deletion. Upload validation accepts PDF, DOCX, DOC, TXT, PNG, JPG, and JPEG files up to the API-provided size limit.
 
-- **Document rows:** the details line shows category, size, upload date, and application count. The file name and description share one supporting line, and `Show details` in the menu reveals both in full. The main action is `Download`. Edit replaces the row with an inline form and returns focus to the menu button when it closes.
+- **Document rows:** the details line shows category, size, upload date, and application count. The file name and description share one supporting line, and `Show details` in the menu reveals both in full. The main action is `Download`. Edit replaces the row with an inline form, keeps line breaks in the description, and returns focus to the menu button when it closes.
 - **Upload dialog:** `Upload document` opens the shared `Dialog`. `FileDropZone` wraps a native file input, so dropping, clicking, tapping, Enter, and Space all work. It shows the selected file name and size with `Change file`. File problems appear under the drop zone as soon as a file is chosen. If an upload fails, the error appears in the dialog and all entered values stay. The dialog cannot be closed while uploading.
 
 The Data export page (`/app/data-export`) uses `PageContainer width="narrow"`, `PageHeader`, a card wrapping a semantic `fieldset` of dataset checkboxes (two columns from `sm`, one on mobile, read row by row), and primary/outline export actions with pending and disabled states. Feedback uses `role="alert"` error banners and `role="status"` notices.
 
-The application detail document section lets users associate an existing document or upload a new one, and confirms unlinking through `ConfirmDialog`.
+The application detail document section lets users associate an existing document or upload a new one through the same upload dialog, which links the file to that application, and confirms unlinking through `ConfirmDialog`.
 
 Account settings (`/settings`) uses `PageContainer width="narrow"` and `PageHeader`, with profile and password cards sharing the `AuthField` input styling.
 
@@ -382,6 +382,7 @@ Every interactive element should provide clear feedback.
 - Use subtle color transitions; avoid distracting movement.
 - Provide confirmation for destructive actions.
 - Show clear feedback after successful operations.
+- Disable saving, status changes, and other write actions until the session has loaded (`disabled={!csrfToken}`). Show "Your session has expired" only when the server rejects a signed-in request.
 - Make empty states helpful by suggesting the next action.
 - Use `role="status"` for loading/success updates and `role="alert"` for errors where appropriate.
 

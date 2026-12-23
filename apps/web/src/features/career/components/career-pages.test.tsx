@@ -520,3 +520,107 @@ describe("career contact management", () => {
     });
   });
 });
+
+describe("saving before the session has loaded", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function stubSlowSession(path: string, items: unknown[], saveStatus = 201) {
+    let finishSession = () => {};
+    const session = new Promise<void>((resolve) => {
+      finishSession = resolve;
+    });
+    const saved: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/auth/me")) {
+          await session;
+          return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-career" });
+        }
+        if (init?.method === "POST") {
+          saved.push(JSON.parse(String(init.body)));
+          return saveStatus === 401
+            ? jsonResponse({ detail: "Authentication required" }, 401)
+            : jsonResponse({ id: "new" }, saveStatus);
+        }
+        if (url.includes(`${path}?`)) {
+          return jsonResponse({ items, total: items.length, page: 1, page_size: 20 });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+    return { finishSession: () => finishSession(), saved };
+  }
+
+  it("keeps task actions disabled until the session is ready", async () => {
+    const { finishSession, saved } = stubSlowSession("/tasks", [overdueTask]);
+    renderTasks();
+
+    await screen.findByText("Call recruiter");
+    expect(screen.getByRole("button", { name: "Complete" })).toBeDisabled();
+    openActions("Call recruiter");
+    expect(screen.getByRole("menuitem", { name: "Edit" })).toBeEnabled();
+    expect(screen.getByRole("menuitem", { name: "Start" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Cancel task" })).toBeDisabled();
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    fireEvent.change(screen.getByLabelText("Task title"), {
+      target: { value: "Early task" },
+    });
+    const save = screen.getByRole("button", { name: "Create task" });
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(saved).toEqual([]);
+    expect(screen.queryByText(/session has expired/)).not.toBeInTheDocument();
+
+    finishSession();
+    await waitFor(() => expect(save).toBeEnabled());
+    expect(screen.getByLabelText("Task title")).toHaveValue("Early task");
+    fireEvent.click(save);
+    await waitFor(() => expect(saved).toMatchObject([{ title: "Early task" }]));
+  });
+
+  it("keeps contact saving disabled until the session is ready", async () => {
+    const { finishSession, saved } = stubSlowSession("/contacts", []);
+    renderContacts();
+
+    await screen.findByText("No contacts yet");
+    fireEvent.click(screen.getByRole("button", { name: "Add contact" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Full name"), {
+      target: { value: "Early Contact" },
+    });
+    const save = within(dialog).getByRole("button", { name: "Add contact" });
+    expect(save).toBeDisabled();
+
+    finishSession();
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(saved).toMatchObject([{ full_name: "Early Contact" }]),
+    );
+  });
+
+  it("still reports a session that really expired", async () => {
+    const { finishSession } = stubSlowSession("/tasks", [], 401);
+    finishSession();
+    renderTasks();
+
+    await screen.findByText("No tasks yet");
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    fireEvent.change(screen.getByLabelText("Task title"), {
+      target: { value: "Late task" },
+    });
+    const save = screen.getByRole("button", { name: "Create task" });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    expect(
+      await screen.findByText("Your session has expired. Please sign in again."),
+    ).toBeInTheDocument();
+  });
+});

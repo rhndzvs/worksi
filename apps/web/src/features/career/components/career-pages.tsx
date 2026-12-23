@@ -88,11 +88,13 @@ function PageError({
 }
 
 function TaskFormDialog({
+  disabled,
   onClose,
   onSubmit,
   pending,
   task,
 }: {
+  disabled: boolean;
   onClose: () => void;
   onSubmit: (payload: Record<string, unknown>) => void;
   pending: boolean;
@@ -192,7 +194,7 @@ function TaskFormDialog({
           <Button onClick={onClose} type="button" variant="outline">
             Cancel
           </Button>
-          <Button loading={pending} type="submit">
+          <Button disabled={disabled} loading={pending} type="submit">
             {pending ? "Saving..." : task ? "Save task" : "Create task"}
           </Button>
         </div>
@@ -356,6 +358,7 @@ export function TasksPage() {
       items.push({
         label: "Start",
         icon: Play,
+        disabled: !csrfToken,
         onSelect: () => updateStatus.mutate({ task, next: "in_progress" }),
       });
     }
@@ -363,6 +366,7 @@ export function TasksPage() {
       items.push({
         label: "Set pending",
         icon: Pause,
+        disabled: !csrfToken,
         onSelect: () => updateStatus.mutate({ task, next: "pending" }),
       });
     }
@@ -370,6 +374,7 @@ export function TasksPage() {
       items.push({
         label: "Cancel task",
         icon: Ban,
+        disabled: !csrfToken,
         onSelect: () => updateStatus.mutate({ task, next: "cancelled" }),
       });
     }
@@ -640,6 +645,7 @@ export function TasksPage() {
                 <ListRow
                   action={
                     <Button
+                      disabled={!csrfToken}
                       onClick={() =>
                         updateStatus.mutate({
                           task,
@@ -758,6 +764,7 @@ export function TasksPage() {
 
       {taskForm && (
         <TaskFormDialog
+          disabled={!csrfToken}
           onClose={() => setTaskForm(null)}
           onSubmit={(payload) =>
             save.mutate({
@@ -794,11 +801,13 @@ export function TasksPage() {
 
 function ContactFormDialog({
   contact,
+  disabled,
   onClose,
   onSubmit,
   pending,
 }: {
   contact?: CareerContact;
+  disabled: boolean;
   onClose: () => void;
   onSubmit: (payload: Record<string, string | null>) => void;
   pending: boolean;
@@ -915,7 +924,7 @@ function ContactFormDialog({
           <Button onClick={onClose} type="button" variant="outline">
             Cancel
           </Button>
-          <Button loading={pending} type="submit">
+          <Button disabled={disabled} loading={pending} type="submit">
             {pending ? "Saving..." : contact ? "Save contact" : "Add contact"}
           </Button>
         </div>
@@ -1355,6 +1364,7 @@ export function ContactsPage() {
       {contactForm && (
         <ContactFormDialog
           contact={contactForm === "new" ? undefined : contactForm}
+          disabled={!csrfToken}
           onClose={() => setContactForm(null)}
           onSubmit={(payload) =>
             save.mutate({

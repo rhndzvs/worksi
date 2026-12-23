@@ -23,7 +23,15 @@ interface ApiResult<T> {
   csrfToken: string | null;
 }
 
-function errorMessage(payload: unknown): string {
+function errorMessage(
+  payload: unknown,
+  status: number,
+  csrfToken?: string | null,
+): string {
+  // A token was sent, so the user was signed in and the session has ended.
+  if (status === 401 && csrfToken) {
+    return "Your session has expired. Please sign in again.";
+  }
   if (typeof payload === "object" && payload !== null && "detail" in payload) {
     const detail = payload.detail;
     if (typeof detail === "string") {
@@ -96,7 +104,10 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    throw new ApiError(errorMessage(payload), response.status);
+    throw new ApiError(
+      errorMessage(payload, response.status, options.csrfToken),
+      response.status,
+    );
   }
 
   return {
@@ -149,7 +160,10 @@ export async function apiDownload(
       }
       throw error;
     }
-    throw new ApiError(errorMessage(payload), response.status);
+    throw new ApiError(
+      errorMessage(payload, response.status, options.csrfToken),
+      response.status,
+    );
   }
   return response.blob();
 }

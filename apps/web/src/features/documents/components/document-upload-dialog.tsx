@@ -17,6 +17,7 @@ import { DOCUMENT_CATEGORIES } from "../types";
 import { FileDropZone } from "./file-drop-zone";
 
 interface DocumentUploadDialogProps {
+  description?: string;
   disabled: boolean;
   error: string | null;
   maxSize: number;
@@ -26,6 +27,7 @@ interface DocumentUploadDialogProps {
 }
 
 export function DocumentUploadDialog({
+  description = "Add a file to your library so you can reuse it across applications.",
   disabled,
   error,
   maxSize,
@@ -59,9 +61,9 @@ export function DocumentUploadDialog({
     payload.set("file", file);
     payload.set("category", String(form.get("category") ?? "other"));
     const title = String(form.get("title") ?? "").trim();
-    const description = String(form.get("description") ?? "").trim();
+    const details = String(form.get("description") ?? "").trim();
     if (title) payload.set("title", title);
-    if (description) payload.set("description", description);
+    if (details) payload.set("description", details);
     onSubmit(payload);
   }
 
@@ -72,7 +74,7 @@ export function DocumentUploadDialog({
 
   return (
     <Dialog
-      description="Add a file to your library so you can reuse it across applications."
+      description={description}
       onClose={close}
       open
       title="Upload document"

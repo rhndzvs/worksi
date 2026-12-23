@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../../auth/components/auth-provider";
 import { ApplicationDocumentsSection } from "./application-documents-section";
@@ -109,17 +109,21 @@ describe("application documents", () => {
 
   it("validates and uploads a new document directly to the application", async () => {
     let uploadedBody: BodyInit | null | undefined;
+    let attempts = 0;
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/auth/me")) {
         return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-app-upload" });
       }
       if (url.endsWith("/applications/application-1/documents/upload") && init?.method === "POST") {
+        attempts += 1;
         uploadedBody = init.body;
-        return jsonResponse(documentRecord, 201);
+        return attempts === 1
+          ? jsonResponse({ detail: "Storage is unavailable." }, 503)
+          : jsonResponse(documentRecord, 201);
       }
       if (url.endsWith("/applications/application-1/documents")) {
-        return jsonResponse(appDocumentList([]));
+        return jsonResponse(appDocumentList(attempts > 1 ? [documentRecord] : []));
       }
       if (url.includes("/documents?page=1&page_size=100")) {
         return jsonResponse(documentPage([]));
@@ -136,13 +140,39 @@ describe("application documents", () => {
     const addButton = await screen.findByRole("button", { name: "Add document" });
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
-    fireEvent.change(screen.getByLabelText("Document file"), {
-      target: { files: [new window.File(["%PDF-1.7"], "resume.pdf")] },
+    fireEvent.click(screen.getByRole("button", { name: "Upload document" }));
+    const dialog = screen.getByRole("dialog", { name: "Upload document" });
+    const save = within(dialog).getByRole("button", { name: "Save document" });
+
+    fireEvent.change(within(dialog).getByLabelText("Document file"), {
+      target: { files: [new window.File(["bad"], "resume.exe")] },
     });
-    fireEvent.submit(screen.getByLabelText("Document file").closest("form")!);
-    await waitFor(() => expect(uploadedBody).toBeInstanceOf(FormData));
+    fireEvent.click(save);
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Choose a PDF");
+    expect(attempts).toBe(0);
+
+    fireEvent.drop(within(dialog).getByText("resume.exe").closest("label")!, {
+      dataTransfer: { files: [new window.File(["%PDF-1.7"], "resume.pdf")] },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Title (optional)"), {
+      target: { value: "Current resume" },
+    });
+    fireEvent.click(save);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Storage is unavailable.",
+    );
+    expect(within(dialog).getByText("resume.pdf")).toBeVisible();
+    expect(within(dialog).getByLabelText("Title (optional)")).toHaveValue(
+      "Current resume",
+    );
+
+    fireEvent.click(save);
+    expect(await screen.findByText("Current resume")).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(addButton).toHaveFocus();
+    expect(addButton).toHaveTextContent("Add document");
     expect((uploadedBody as FormData).get("file")).toBeInstanceOf(File);
     expect((uploadedBody as FormData).get("category")).toBe("resume");
-    expect(screen.getByRole("button", { name: "Add document" })).toBeVisible();
+    expect((uploadedBody as FormData).get("title")).toBe("Current resume");
   });
 });

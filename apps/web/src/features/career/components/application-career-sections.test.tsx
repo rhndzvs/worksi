@@ -422,4 +422,88 @@ describe("application career sections", () => {
       screen.getByRole("link", { name: /jordan@acme\.example/ }),
     ).toHaveAttribute("href", "mailto:jordan@acme.example");
   });
+
+  it("keeps every save action disabled until the session is ready", async () => {
+    let finishSession = () => {};
+    const session = new Promise<void>((resolve) => {
+      finishSession = resolve;
+    });
+    const page = { total: 0, page: 1, page_size: 20 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/auth/me")) {
+          await session;
+          return jsonResponse(user, { "X-CSRF-Token": "csrf-slow" });
+        }
+        if (url.endsWith("/activities")) {
+          return jsonResponse({ ...page, events: [] });
+        }
+        if (url.endsWith("/application-1/contacts")) return jsonResponse([]);
+        if (url.includes("/tasks?")) {
+          return jsonResponse({
+            ...page,
+            items: [
+              {
+                id: "task-1",
+                application_id: "application-1",
+                title: "Send portfolio",
+                description: null,
+                type: "other",
+                priority: "medium",
+                due_at: null,
+                timezone: null,
+                status: "pending",
+                completed_at: null,
+                created_at: "2026-12-16T00:00:00Z",
+                updated_at: "2026-12-16T00:00:00Z",
+                overdue: false,
+                due_today: false,
+              },
+            ],
+            total: 1,
+          });
+        }
+        if (url.includes("/contacts?")) {
+          return jsonResponse({
+            ...page,
+            items: [{ id: "contact-1", full_name: "Jamie", company_name: null }],
+            total: 1,
+          });
+        }
+        return jsonResponse({ ...page, items: [] });
+      }),
+    );
+    renderSections();
+
+    const complete = await screen.findByRole("button", { name: "Complete" });
+    expect(complete).toBeDisabled();
+    for (const [open, save] of [
+      ["Add interview", "Schedule interview"],
+      ["Add assessment", "Add assessment"],
+      ["Add task", "Save"],
+    ]) {
+      fireEvent.click(screen.getByRole("button", { name: open }));
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByRole("button", { name: save })).toBeDisabled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Add contact" }));
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByRole("option", { name: "Jamie" });
+    fireEvent.change(within(dialog).getByLabelText("Existing contact"), {
+      target: { value: "contact-1" },
+    });
+    const contactActions = [
+      within(dialog).getByRole("button", { name: "Associate existing contact" }),
+      within(dialog).getByRole("button", { name: "Create and associate" }),
+    ];
+    for (const action of contactActions) expect(action).toBeDisabled();
+
+    finishSession();
+    await waitFor(() => expect(complete).toBeEnabled());
+    for (const action of contactActions) expect(action).toBeEnabled();
+  });
 });

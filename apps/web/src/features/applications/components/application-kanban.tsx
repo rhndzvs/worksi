@@ -100,10 +100,12 @@ export function ApplicationKanban({
     },
   });
 
+  const canMove = Boolean(csrfToken) && !statusMutation.isPending;
+
   function moveApplication(applicationId: string, status: ApplicationStatus) {
     const application = applications.find((item) => item.id === applicationId);
     if (
-      statusMutation.isPending ||
+      !canMove ||
       !application ||
       application.status === status
     ) {
@@ -164,7 +166,7 @@ export function ApplicationKanban({
                     "rounded-lg border border-border bg-white p-3 transition-colors hover:border-strong-border",
                     statusMutation.isPending && "opacity-70",
                   )}
-                  draggable={!statusMutation.isPending}
+                  draggable={canMove}
                   key={application.id}
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = "move";
@@ -210,7 +212,7 @@ export function ApplicationKanban({
                   <Select
                     aria-label={`Change status for ${application.job_title}`}
                     className="mt-3"
-                    disabled={statusMutation.isPending}
+                    disabled={!canMove}
                     onChange={(event) => {
                       const nextStatus = APPLICATION_STATUSES.find(
                         (item) => item === event.target.value,

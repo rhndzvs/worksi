@@ -627,4 +627,36 @@ describe("application management", () => {
       "Unable to load applications.",
     );
   });
+
+  it("keeps Kanban moves disabled until the session is ready", async () => {
+    let finishSession = () => {};
+    const session = new Promise<void>((resolve) => {
+      finishSession = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<MockFetch>(async (input) => {
+        if (String(input).endsWith("/auth/me")) {
+          await session;
+          return jsonResponse(user, 200, { "X-CSRF-Token": "csrf-slow" });
+        }
+        return jsonResponse(applicationList());
+      }),
+    );
+    renderWithAuth(<ApplicationsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
+
+    const status = await screen.findByLabelText(
+      "Change status for Software Engineer",
+    );
+    const card = screen.getByRole("article", {
+      name: "Software Engineer application card",
+    });
+    expect(status).toBeDisabled();
+    expect(card).toHaveAttribute("draggable", "false");
+
+    finishSession();
+    await waitFor(() => expect(status).toBeEnabled());
+    expect(card).toHaveAttribute("draggable", "true");
+  });
 });
